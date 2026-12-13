@@ -46,6 +46,7 @@ export default function Header() {
     return () => { removeEventListener('keydown', onKey); removeEventListener('beforeinstallprompt', onPrompt) }
   }, [])
   useEffect(() => { if (kp) setTimeout(() => inputRef.current?.focus(), 20) }, [kp])
+  useEffect(() => { document.documentElement.classList.toggle('dr-open', open) }, [open])
 
   const toggleSound = () => {
     const v = !snd
@@ -79,17 +80,25 @@ export default function Header() {
           </nav>
           <div className="hright">
             <button className="hbtn" onClick={() => { setQ(''); setSel(0); setKp(true) }} aria-label="Search"><i className="fa-solid fa-magnifying-glass" /><span>Ctrl K</span></button>
-            <button className="hbtn" onClick={toggleSound} aria-label={snd ? 'Sound on' : 'Sound off'}><i className={`fa-solid fa-volume-${snd ? 'high' : 'xmark'}`} /></button>
+            <button className="hbtn hsnd" onClick={toggleSound} aria-label={snd ? 'Sound on' : 'Sound off'}><i className={`fa-solid fa-volume-${snd ? 'high' : 'xmark'}`} /></button>
             <button className="hbtn mnav" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}><i className={`fa-solid fa-${open ? 'xmark' : 'bars'}`} /></button>
           </div>
         </div>
       </header>
-      {open && (
-        <div className="drawer">
-          {NAV.map(([n, h]) => <a key={n} href={h} onClick={() => setOpen(false)}>{n}</a>)}
-          <button onClick={download}>Download App</button>
+      <div className={`dr-bg${open ? ' show' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
+      <aside className={`drawer${open ? ' show' : ''}`} aria-hidden={!open} inert={!open}>
+        <div className="dr-hd">
+          <span className="brand">KHANHUET</span>
+          <button className="hbtn" onClick={() => setOpen(false)} aria-label="Close menu"><i className="fa-solid fa-xmark" /></button>
         </div>
-      )}
+        <nav className="dr-nav">
+          {NAV.map(([n, h], i) => <a key={n} href={h} onClick={() => setOpen(false)} style={{ '--d': i }}>{n}<i className="fa-solid fa-chevron-right" /></a>)}
+        </nav>
+        <div className="dr-ft">
+          <button className="dr-row" onClick={toggleSound}><span><i className={`fa-solid fa-volume-${snd ? 'high' : 'xmark'}`} /> Sound effects</span><span className={`sw-t${snd ? ' on' : ''}`}><i /></span></button>
+          <button className="btn pri dr-dl" onClick={download}><i className="fa-solid fa-mobile-screen-button" /> Download App</button>
+        </div>
+      </aside>
       {kp && (
         <div className="kp" onClick={(e) => e.target === e.currentTarget && setKp(false)}>
           <div className="box">

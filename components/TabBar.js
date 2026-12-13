@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { tabIcons } from '@/content/tabIcons'
 
 // Bottom tab bar for phones and the installed app (like Messenger / Telegram)
 const TABS = [
@@ -46,9 +47,9 @@ export default function TabBar() {
   return (
     <nav className="tabbar" aria-label="App">
       {TABS.map(([id, label, icon, href]) => (
-        <a key={id} href={href} className={active === id ? 'on' : ''} onClick={(e) => tap(e, id, href)} aria-current={active === id ? 'page' : undefined}>
-          <span className="ti"><i className={icon} /></span>
-          <span className="tl">{label}</span>
+        <a key={id} href={href} className={active === id ? 'tb-on' : ''} onClick={(e) => tap(e, id, href)} aria-current={active === id ? 'page' : undefined}>
+          <span className="tb-i" aria-hidden="true" dangerouslySetInnerHTML={{ __html: tabIcons[id][active === id ? 1 : 0] }} />
+          <span className="tb-l">{label}</span>
         </a>
       ))}
     </nav>

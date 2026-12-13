@@ -10,6 +10,20 @@ export default function AskAI() {
   const [text, setText] = useState('')
   const bd = useRef(null)
   useEffect(() => { bd.current && (bd.current.scrollTop = 1e6) }, [msgs, open])
+  // Phone: hide the robot button while the page is scrolling, show it again when scrolling stops
+  const [hide, setHide] = useState(false)
+  useEffect(() => {
+    let t, lastY = scrollY
+    const onScroll = () => {
+      const y = scrollY
+      if (Math.abs(y - lastY) > 4) setHide(true)
+      lastY = y
+      clearTimeout(t)
+      t = setTimeout(() => setHide(false), 700)
+    }
+    addEventListener('scroll', onScroll, { passive: true })
+    return () => { removeEventListener('scroll', onScroll); clearTimeout(t) }
+  }, [])
 
   const ask = async (q) => {
     q = q.trim()
@@ -28,7 +42,7 @@ export default function AskAI() {
 
   return (
     <>
-      <button className="ai-fab" onClick={() => setOpen(!open)} aria-expanded={open}><i className="fa-solid fa-robot" /> Ask my AI</button>
+      <button className={`ai-fab${hide && !open ? ' hide' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open}><i className="fa-solid fa-robot" /> Ask my AI</button>
       {open && (
         <div className="ai card" role="dialog" aria-label="Ask Khanh's AI">
           <div className="hd"><b style={{ font: "600 15px 'Space Grotesk'" }}><i className="fa-solid fa-robot" style={{ color: 'var(--lime)' }} /> Ask Khanh's AI</b><button className="hbtn" onClick={() => setOpen(false)} aria-label="Close"><i className="fa-solid fa-xmark" /></button></div>
