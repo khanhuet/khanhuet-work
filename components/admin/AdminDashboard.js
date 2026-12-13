@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { uploadImage } from './upload'
 import { RESULTS } from '@/content/hackathons'
 import { TOGETHER_NAMES } from '@/content/together'
+import TravelAdmin from './TravelAdmin'
 
 const d = (s) => (s ? new Date(s).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '')
 const json = async (url, method, body) => {
@@ -32,8 +33,10 @@ function Actions({ i, n, hidden, onMove, onHide, onDelete, children }) {
   )
 }
 
-export default function AdminDashboard({ posts: initPosts, xposts: initX, messages, subs, photos: initP, defaultPhotos, dbReady, blobReady }) {
+export default function AdminDashboard({ trips = [], posts: initPosts, xposts: initX, messages, subs, photos: initP, defaultPhotos, dbReady, blobReady }) {
   const [tab, setTab] = useState('home')
+  const [q, setQ] = useState('')
+  const hit = (...t) => !q || t.join(' ').toLowerCase().includes(q.toLowerCase())
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(['', ''])
   const flash = (t, bad) => { setMsg([t, bad ? 'bad' : 'ok']); setTimeout(() => setMsg(['', '']), 3500) }
@@ -76,6 +79,7 @@ export default function AdminDashboard({ posts: initPosts, xposts: initX, messag
     ['home', 'fa-solid fa-gauge', 'Overview'],
     ['photos', 'fa-regular fa-image', 'Home photos', `${photos.length}/5`],
     ['x', 'fa-brands fa-x-twitter', 'Latest on X', xs.length],
+    ['travel', 'fa-solid fa-earth-asia', 'Travel', trips.length],
     ['blog', 'fa-solid fa-pen-nib', 'Blog', blog.length],
     ['together', 'fa-solid fa-people-group', 'Together', together.length],
     ['hack', 'fa-solid fa-trophy', 'Hackathons', hacks.length],
@@ -83,7 +87,7 @@ export default function AdminDashboard({ posts: initPosts, xposts: initX, messag
     ['subs', 'fa-regular fa-bell', 'Subscribers', subs.length],
   ]
 
-  const PostList = ({ list, kind }) => (
+  const PostList = ({ list: all, kind }) => { const list = all.filter((p) => hit(p.title, p.category, p.event)); return (
     <div className="ad-list">
       {list.length === 0 && <div className="ad-empty"><i className={kind === 'hack' ? 'fa-solid fa-trophy' : 'fa-solid fa-pen-nib'} /><p>Nothing here yet.</p><a className="btn pri" href={kind === 'hack' ? '/admin/blog/new?cat=hackathon' : kind === 'together' ? '/admin/blog/new?cat=together' : '/admin/blog/new'}><i className="fa-solid fa-plus" /> Write the first one</a></div>}
       {list.map((p, i) => (
@@ -105,13 +109,14 @@ export default function AdminDashboard({ posts: initPosts, xposts: initX, messag
         </div>
       ))}
     </div>
-  )
+  )}
 
   return (
     <div className="ad">
       <aside className="ad-side">
         <a className="brand" href="/">KHANHUET</a>
-        <nav>{NAV.map(([k, ic, l, n]) => <button key={k} className={tab === k ? 'cur' : ''} onClick={() => setTab(k)}><i className={ic} /><span>{l}</span>{n !== undefined && <em>{n}</em>}</button>)}</nav>
+        <nav>{NAV.map(([k, ic, l, n]) => <button key={k} className={tab === k ? 'cur' : ''} onClick={() => { setTab(k); setQ('') }}><i className={ic} /><span>{l}</span>{n !== undefined && <em>{n}</em>}</button>)}</nav>
+        <div className="ad-me"><img src={defaultPhotos?.[0]} alt="" /><div><b>Khanh Nguyen</b><small>Owner · admin</small></div></div>
         <div className="ad-side-ft">
           <a className="ad-link" href="/" target="_blank"><i className="fa-solid fa-arrow-up-right-from-square" /> View site</a>
           <form action="/api/logout" method="post"><button className="ad-link"><i className="fa-solid fa-arrow-right-from-bracket" /> Sign out</button></form>
@@ -119,6 +124,13 @@ export default function AdminDashboard({ posts: initPosts, xposts: initX, messag
       </aside>
 
       <section className="ad-body">
+        <div className="ad-top">
+          <div className="ad-crumb"><span>Admin</span><i className="fa-solid fa-chevron-right" /><b>{NAV.find((n) => n[0] === tab)?.[2]}</b></div>
+          {['x', 'blog', 'together', 'hack'].includes(tab) && <label className="ad-search"><i className="fa-solid fa-magnifying-glass" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" /></label>}
+          {['home', 'blog', 'together', 'hack'].includes(tab) && <div className="ad-new">
+            <a className="btn pri" href={tab === 'hack' ? '/admin/blog/new?cat=hackathon' : tab === 'together' ? '/admin/blog/new?cat=together' : '/admin/blog/new'}><i className="fa-solid fa-plus" /> New {tab === 'hack' ? 'hackathon' : tab === 'together' ? 'entry' : 'post'}</a>
+          </div>}
+        </div>
         {(!dbReady || !blobReady) && <div className="ad-warn">{!dbReady && <p><i className="fa-solid fa-triangle-exclamation" /> Database is not connected.</p>}{!blobReady && <p><i className="fa-solid fa-triangle-exclamation" /> Image uploads are off (no Blob store).</p>}</div>}
         {msg[0] && <div className={'ad-toast ' + msg[1]} role="status">{msg[0]}</div>}
 
@@ -175,7 +187,7 @@ export default function AdminDashboard({ posts: initPosts, xposts: initX, messag
             </form>
             <p className="note">Text, date and picture are filled in from X automatically.</p>
             <div className="ad-list">
-              {xs.map((p, i) => (
+              {xs.map((p, i) => hit(p.text) && (
                 <div key={p.id} className={'ad-row' + (p.hidden ? ' is-hidden' : '')}>
                   <div className="ad-th wide">{p.image ? <img src={p.image} alt="" referrerPolicy="no-referrer" /> : <i className="fa-brands fa-x-twitter" />}</div>
                   <div className="ad-main">
@@ -197,6 +209,8 @@ export default function AdminDashboard({ posts: initPosts, xposts: initX, messag
             </div>
           </>
         )}
+
+        {tab === 'travel' && <TravelAdmin initial={trips} run={run} busy={busy} />}
 
         {tab === 'blog' && (
           <>

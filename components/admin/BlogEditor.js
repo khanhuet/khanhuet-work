@@ -4,7 +4,8 @@ import { uploadImage } from './upload'
 import { RESULTS } from '@/content/hackathons'
 
 import { TOGETHER_NAMES } from '@/content/together'
-const BLOG_CATS = ['Building', 'Lessons', 'ZeroBots', 'Alpha Radar', 'DogStarter', 'DogScreener', 'DogeOS', 'Life']
+import { BLOG_CATS as BC } from '@/content/blogcats'
+const BLOG_CATS = BC.map(([n]) => n)
 const SECTIONS = { blog: ['Blog', BLOG_CATS, '/blog/'], together: ['Together (crypto journal)', TOGETHER_NAMES, '/together/'], hackathon: ['Hackathon', ['Hackathon'], '/hackathon/'] }
 const sectionOf = (c) => (c === 'Hackathon' ? 'hackathon' : TOGETHER_NAMES.includes(c) ? 'together' : 'blog')
 const slugify = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80)

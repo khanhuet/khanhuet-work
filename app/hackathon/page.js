@@ -24,7 +24,20 @@ export default async function Hackathons() {
       </div>
       <div className="hk-legend">{Object.values(RESULTS).map((r) => <span key={r.label} style={{ '--rc': r.color }}><i className={r.icon} /> {r.label}</span>)}</div>
       {list.length === 0 && <div className="card" style={{ padding: 28 }}><h3>First hackathon diary coming soon.</h3></div>}
-      <div className="hk-list">{list.map((h) => <HackCard key={h.slug} h={h} big />)}</div>
+      {list.length > 0 && (
+        <>
+          <section className="ph-sec" style={{ marginTop: 0 }}>
+            <div className="ph-hd"><h2><i className="fa-solid fa-bolt" /> Latest</h2></div>
+            <div className="pgrid4">{list.slice(0, 4).map((h) => <HackCard key={h.slug} h={h} />)}</div>
+          </section>
+          {[...new Set(list.map((h) => (h.date.match(/\d{4}/) || ['Earlier'])[0]))].map((y) => (
+            <section key={y} className="ph-sec">
+              <div className="ph-hd"><h2><i className="fa-solid fa-calendar" /> {y}</h2></div>
+              <div className="pgrid4">{list.filter((h) => (h.date.match(/\d{4}/) || ['Earlier'])[0] === y).map((h) => <HackCard key={h.slug} h={h} />)}</div>
+            </section>
+          ))}
+        </>
+      )}
     </div>
   )
 }

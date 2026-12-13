@@ -2,7 +2,6 @@
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import VN from '@/content/vn.json'
-import { trips as allTrips } from '@/content/site'
 
 // Map of Vietnam (Natural Earth data) with the Hoang Sa and Truong Sa archipelagos.
 // Scroll / pinch to zoom, drag to pan. Trip pins open their album.
@@ -18,7 +17,7 @@ const star = (cx, cy, r) => {
   return d + 'Z'
 }
 
-export default function VnMap({ trips = allTrips, active = null, onPick = null, className = '' }) {
+export default function VnMap({ trips = [], active = null, onPick = null, className = '' }) {
   const ref = useRef(null)
   const api = useRef(null)
   const router = useRouter()
@@ -26,7 +25,7 @@ export default function VnMap({ trips = allTrips, active = null, onPick = null, 
   useEffect(() => {
     const svg = ref.current
     const [, , VW, VH] = VN.vb
-    const pt = (t) => (t.place ? VN.pts[t.place] : proj(t.lng, t.lat))
+    const pt = (t) => (t.place && VN.pts[t.place] ? VN.pts[t.place] : proj(t.lng, t.lat))
     const hull = (ps, pad) => {
       const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1])
       return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, (Math.max(...xs) - Math.min(...xs)) / 2 + pad, (Math.max(...ys) - Math.min(...ys)) / 2 + pad]
@@ -158,7 +157,7 @@ ${pins}
     btn('[data-z="in"]', () => zoomAt(1 / 1.5, ...mid())); btn('[data-z="out"]', () => zoomAt(1.5, ...mid())); btn('[data-z="re"]', () => { svg.querySelector('.here').style.display = 'none'; svg.classList.remove('focused'); svg.querySelectorAll('.pin.act').forEach((p) => p.classList.remove('act')); animateTo(home) })
     api.current = { focus: (id) => (home ? focus(id) : (api.current.pending = id)), pending: api.current?.pending || null }
     return () => { ro.disconnect(); cancelAnimationFrame(anim); svg.removeEventListener('wheel', wheel) }
-    function interactive(t) { return onPick ? true : t.photos?.length > 0 }
+    function interactive(t) { return onPick ? true : (t.count ?? t.photos?.length ?? 0) > 0 }
   }, [router, trips, onPick])
 
   useEffect(() => { api.current?.focus(active) }, [active])

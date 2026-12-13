@@ -13,7 +13,7 @@ export default function TravelApp({ trips, initial = null }) {
   const trip = trips.find((t) => t.id === id) || null
   const photos = useMemo(() => (trip ? trip.photos.slice(0, MAX).map(norm) : []), [trip])
   const total = trips.reduce((a, t) => a + t.photos.length, 0)
-  const years = [...new Set(trips.map((t) => t.year))].sort()
+  const years = [...new Set(trips.map((t) => t.year).filter(Boolean))].sort()
 
   const open = useCallback((t) => {
     setId(t ? t.id : null); setLb(-1)
@@ -59,15 +59,20 @@ export default function TravelApp({ trips, initial = null }) {
                 <div><b>{years[0] || '—'}{years.length > 1 ? '–' + years[years.length - 1].slice(2) : ''}</b><span>years</span></div>
               </div>
             </div>
-            <div className="tv-list">
-              {trips.map((t, i) => (
-                <button key={t.id} className="tv-card" onClick={() => open(t)} style={{ '--g': `linear-gradient(135deg,${t.cover || '#1A222C,#0A0D11'})`, '--d': i }}>
-                  <span className="tv-cv">{t.photos[0] ? <img src={norm(t.photos[0]).src} alt="" loading="lazy" /> : <i className="fa-solid fa-mountain-sun" />}</span>
-                  <span className="tv-tx"><b>{t.name}</b><small>{t.year} · {t.photos.length ? `${t.photos.length} photos` : 'coming soon'}</small></span>
-                  <i className="fa-solid fa-arrow-right tv-go" />
-                </button>
-              ))}
-            </div>
+            {years.slice().reverse().map((y) => (
+              <div key={y} className="tv-year">
+                <div className="tv-yh"><b>{y}</b><span>{trips.filter((t) => t.year === y).length} places</span></div>
+                <div className="tv-list">
+                  {trips.filter((t) => t.year === y).map((t, i) => (
+                    <button key={t.id} className="tv-card" onClick={() => open(t)} style={{ '--g': `linear-gradient(135deg,${t.cover || '#1A222C,#0A0D11'})`, '--d': i }}>
+                      <span className="tv-cv">{t.photos[0] ? <img src={norm(t.photos[0]).src} alt="" loading="lazy" /> : <i className="fa-solid fa-mountain-sun" />}</span>
+                      <span className="tv-tx"><b>{t.name}</b><small>{t.region ? t.region + ' · ' : ''}{t.photos.length ? `${t.photos.length} photos` : 'coming soon'}</small></span>
+                      <i className="fa-solid fa-arrow-right tv-go" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </>
         ) : (
           <div className="tv-album" key={trip.id}>

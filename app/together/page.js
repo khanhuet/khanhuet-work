@@ -1,7 +1,7 @@
 import { safeQuery } from '@/lib/db'
 import { readingTime } from '@/lib/sanitize'
 import { TOGETHER_CATS, TOGETHER_NAMES } from '@/content/together'
-import TogetherList from '@/components/TogetherList'
+import PostHub from '@/components/PostHub'
 
 export const revalidate = 60
 export const metadata = { title: 'Together', description: 'My crypto journal: research, tools, airdrops, trading and lessons, written as I go.' }
@@ -18,7 +18,13 @@ export default async function Together() {
           <p className="sub" style={{ margin: '10px 0 0', maxWidth: 620 }}>My crypto journal. Research, tools, airdrops and trades, written down as I go. Follow along and learn with me.</p>
         </div>
       </div>
-      <TogetherList posts={posts} cats={TOGETHER_CATS} />
+      <PostHub posts={posts} cats={TOGETHER_CATS} base="/together" empty={
+        <div className="tg-empty">
+          <h3>The first entries are on the way.</h3>
+          <p>Here is what this journal will cover:</p>
+          <div className="tg-grid">{TOGETHER_CATS.map(([n, i, d]) => <div key={n} className="tg-topic"><i className={i} /><b>{n}</b><span>{d}</span></div>)}</div>
+        </div>
+      } />
     </div>
   )
 }

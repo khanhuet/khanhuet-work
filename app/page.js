@@ -1,6 +1,6 @@
 import QRCode from 'qrcode'
 import { builtLogos } from '@/content/builtLogos'
-import { site, socials, projects, milestones, journey, now, trips, shortLinks, featuredXPosts } from '@/content/site'
+import { site, socials, projects, milestones, journey, now, shortLinks, featuredXPosts } from '@/content/site'
 import { PhotoSlider, Typing, Clock } from '@/components/Hero'
 import { SocialTile, CopyButton, SaveContact, WorkForm, Newsletter, GmWall } from '@/components/Widgets'
 import VnMap from '@/components/VnMap'
@@ -11,6 +11,7 @@ import { projectStatus, githubCalendar, latestVideo, liveNumbers } from '@/lib/l
 import LiveStats from '@/components/LiveStats'
 import HackCard, { HackSlot } from '@/components/HackCard'
 import { allHackathons } from '@/lib/hackathons'
+import { getTrips } from '@/lib/trips'
 import { HACKATHON_SLOTS } from '@/content/hackathons'
 
 export const revalidate = 60
@@ -18,7 +19,7 @@ export const revalidate = 60
 const SL_ICON = { x: 'fa-brands fa-x-twitter', tg: 'fa-brands fa-telegram', gh: 'fa-brands fa-github', yt: 'fa-brands fa-youtube', in: 'fa-brands fa-linkedin-in', zalo: 'fa-solid fa-comment-dots', binance: 'fa-solid fa-coins' }
 
 export default async function Home() {
-  const [statuses, gh, video, xposts, gms, qr, heroRows, live, hacks] = await Promise.all([
+  const [statuses, gh, video, xposts, gms, qr, heroRows, live, hacks, trips] = await Promise.all([
     Promise.all(projects.map((p) => projectStatus(p.url))),
     githubCalendar(site.githubUser),
     latestVideo(),
@@ -28,6 +29,7 @@ export default async function Home() {
     safeQuery((db) => db`SELECT url FROM hero_photos ORDER BY position, id LIMIT 5`),
     liveNumbers(),
     allHackathons(),
+    getTrips({ photos: false }),
   ])
   const photos = heroRows.length ? heroRows.map((r) => r.url) : site.portraits
   const xs = xposts.length ? xposts : featuredXPosts.map((x, i) => ({ ...x, id: 'f' + i }))
@@ -205,17 +207,17 @@ export default async function Home() {
         <h2 className="rv">Places I&apos;ve been.</h2>
         <p className="sub rv">Almost every corner of Vietnam, one album per place. Tap a pin or an album to open it.</p>
         <div className="trav">
-          <VnMap />
+          <VnMap trips={trips} />
           <div className="rv albw">
             <div className="albums">
-              {trips.map((t) => {
-                const has = t.photos.length > 0
+              {trips.slice(0, 6).map((t) => {
+                const has = t.count > 0
                 const inner = (
                   <>
                     <div className="cv" style={{ '--g': `linear-gradient(135deg,${t.cover || '#1A222C,#0A0D11'})` }}>
-                      {has ? <img src={t.photos[0]} alt={t.name} loading="lazy" /> : <span className="soon-chip"><i className="fa-solid fa-clock" /> Coming soon</span>}
+                      {has && t.photos[0] ? <img src={t.photos[0].src} alt={t.name} loading="lazy" /> : <span className="soon-chip"><i className="fa-solid fa-clock" /> Coming soon</span>}
                     </div>
-                    <div className="t"><b>{t.name}</b><small>{t.year} · {has ? `${t.photos.length} photos` : 'coming soon'}</small></div>
+                    <div className="t"><b>{t.name}</b><small>{t.year} · {has ? `${t.count} photos` : 'coming soon'}</small></div>
                   </>
                 )
                 return <a key={t.id} className={'al' + (has ? '' : ' off')} href={'/travel/' + t.id}>{inner}</a>
