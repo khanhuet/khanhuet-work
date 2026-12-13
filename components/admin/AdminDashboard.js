@@ -35,6 +35,7 @@ function Actions({ i, n, hidden, onMove, onHide, onDelete, children }) {
 
 export default function AdminDashboard({ trips = [], posts: initPosts, xposts: initX, messages, subs, photos: initP, defaultPhotos, dbReady, blobReady }) {
   const [tab, setTab] = useState('home')
+  const [more, setMore] = useState(false)
   const [q, setQ] = useState('')
   const hit = (...t) => !q || t.join(' ').toLowerCase().includes(q.toLowerCase())
   const [busy, setBusy] = useState(false)
@@ -122,6 +123,17 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
           <form action="/api/logout" method="post"><button className="ad-link"><i className="fa-solid fa-arrow-right-from-bracket" /> Sign out</button></form>
         </div>
       </aside>
+
+      <nav className="ad-mtabs" aria-label="Admin sections">
+        {[['home', 'fa-solid fa-gauge', 'Home'], ['travel', 'fa-solid fa-earth-asia', 'Travel'], ['x', 'fa-brands fa-x-twitter', 'X posts'], ['blog', 'fa-solid fa-pen-nib', 'Blog']].map(([k, ic, l]) => <button key={k} className={tab === k ? 'cur' : ''} onClick={() => { setTab(k); setQ(''); setMore(false); window.scrollTo(0, 0) }}><i className={ic} /><span>{l}</span></button>)}
+        <button className={more || !['home', 'travel', 'x', 'blog'].includes(tab) ? 'cur' : ''} onClick={() => setMore(!more)}><i className="fa-solid fa-ellipsis" /><span>More</span></button>
+      </nav>
+      {more && <div className="ad-sheet-bg" onClick={() => setMore(false)}><div className="ad-sheet" onClick={(e) => e.stopPropagation()}>
+        <i className="ad-grab" />
+        {NAV.filter(([k]) => !['home', 'travel', 'x', 'blog'].includes(k)).map(([k, ic, l, n]) => <button key={k} className={tab === k ? 'cur' : ''} onClick={() => { setTab(k); setQ(''); setMore(false); window.scrollTo(0, 0) }}><i className={ic} /><span>{l}</span>{n !== undefined && <em>{n}</em>}</button>)}
+        <a href="/"><i className="fa-solid fa-house" /><span>View site</span></a>
+        <form action="/api/logout" method="post"><button><i className="fa-solid fa-arrow-right-from-bracket" /><span>Sign out</span></button></form>
+      </div></div>}
 
       <section className="ad-body">
         <div className="ad-top">

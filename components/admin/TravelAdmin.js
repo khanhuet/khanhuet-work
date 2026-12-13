@@ -1,7 +1,8 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { PLACES } from '@/content/places'
-import { uploadPhoto } from './upload'
+import { photoInfo, uploadPhoto } from './upload'
+import SmartUpload from './SmartUpload'
 
 const json = async (url, method, body) => {
   const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
@@ -17,6 +18,7 @@ export default function TravelAdmin({ initial, run, busy }) {
   const [q, setQ] = useState('')
   const [prog, setProg] = useState('')
   const [showNew, setShowNew] = useState(initial.length === 0)
+  const [smart, setSmart] = useState(false)
   const trip = trips.find((t) => t.dbId === open)
   const places = useMemo(() => PLACES.filter(([k, n, r]) => !q || (n + ' ' + r).toLowerCase().includes(q.toLowerCase())), [q])
   let shown = 0
@@ -38,7 +40,7 @@ export default function TravelAdmin({ initial, run, busy }) {
     for (const f of list) {
       setProg(`Uploading ${done + 1} / ${list.length}…`)
       try {
-        const up = await uploadPhoto(f)
+        const up = await uploadPhoto(f, await photoInfo(f))
         const row = await json('/api/admin/trip-photos', 'POST', { trip_id: t.dbId, ...up })
         const p = { id: row.id, src: row.url, orig: row.orig || '', date: up.taken, note: '' }
         setTrips((x) => x.map((y) => (y.dbId === t.dbId ? { ...y, photos: [...y.photos, p] } : y)))
@@ -65,7 +67,7 @@ export default function TravelAdmin({ initial, run, busy }) {
         <label>Year<input type="number" defaultValue={trip.year} onBlur={(e) => e.target.value !== trip.year && saveInfo(trip, { year: e.target.value })} /></label>
         <label className="full">Short story (optional)<textarea rows={2} defaultValue={trip.text} onBlur={(e) => e.target.value !== (trip.text || '') && saveInfo(trip, { text: e.target.value })} placeholder="A line about this trip" /></label>
       </div>
-      <p className="note">Photos are resized to 2000px and saved as WebP (about 300–500 KB each). The date is read from the photo itself; change it or add a note under each photo. The first photo is the cover.</p>
+      <p className="note">Each photo is saved twice: a light 2000px copy for the site and the full-quality original for the Download button (its GPS location is removed). The date is read from the photo itself; change it or add a note under each photo. The first photo is the cover.</p>
       {!trip.photos.length && <label className="ad-empty" style={{ cursor: 'pointer' }}><i className="fa-solid fa-images" /><p>Drop in photos from your iPhone or Canon.</p><span className="btn pri">Choose photos</span><input type="file" accept="image/*" multiple hidden onChange={(e) => { e.target.files.length && addPhotos(trip, e.target.files); e.target.value = '' }} /></label>}
       <div className="ad-pgrid">
         {trip.photos.map((p, i) => (
@@ -82,7 +84,11 @@ export default function TravelAdmin({ initial, run, busy }) {
 
   return (
     <>
-      <div className="ad-hd"><div><h1>Travel albums</h1><p>The home page shows the first 6 visible albums. /travel shows all of them by year. Up to 200 photos per album.</p></div><button className="btn pri" onClick={() => setShowNew(!showNew)}><i className={'fa-solid ' + (showNew ? 'fa-xmark' : 'fa-plus')} /> {showNew ? 'Close' : 'New album'}</button></div>
+      <div className="ad-hd"><div><h1>Travel albums</h1><p>The home page shows the first 6 visible albums. /travel shows all of them by year. Up to 200 photos per album.</p></div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="btn" onClick={() => setShowNew(!showNew)}><i className={'fa-solid ' + (showNew ? 'fa-xmark' : 'fa-plus')} /> {showNew ? 'Close' : 'New album'}</button><button className="btn pri" onClick={() => setSmart(true)}><i className="fa-solid fa-wand-magic-sparkles" /> Upload from phone</button></div></div>
+      {smart && <SmartUpload trips={trips} onClose={() => setSmart(false)}
+        onAlbum={(a) => setTrips((t) => [a, ...t])}
+        onPhoto={(id, p) => setTrips((x) => x.map((y) => (y.dbId === id ? { ...y, photos: [...y.photos, p] } : y)))} />}
       {showNew && <form className="ad-card ad-form" onSubmit={create}>
         <label className="full">Place<div className="ad-place">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a place: Ha Giang, Hue, Con Dao…" />

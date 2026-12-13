@@ -100,6 +100,7 @@ export default function Header() {
           <ThemePicker variant="row" />
           <button className="dr-row" onClick={toggleSound}><span><i className={`fa-solid fa-volume-${snd ? 'high' : 'xmark'}`} /> Sound effects</span><span className={`sw-t${snd ? ' on' : ''}`}><i /></span></button>
           <button className="btn pri dr-dl" onClick={download}><i className="fa-solid fa-mobile-screen-button" /> Download</button>
+          <a className="dr-admin" href="/admin" onClick={() => setOpen(false)}><i className="fa-solid fa-lock" /> Admin</a>
         </div>
       </aside>
       {kp && (

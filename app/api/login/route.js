@@ -20,6 +20,6 @@ export async function POST(req) {
   }
   tries.delete(ip)
   const res = NextResponse.json({ ok: true })
-  res.cookies.set(COOKIE, await createToken(), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 14 * 86400 })
+  res.cookies.set(COOKIE, await createToken(), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 90 * 86400 })
   return res
 }
