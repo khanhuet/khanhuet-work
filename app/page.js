@@ -1,0 +1,229 @@
+import QRCode from 'qrcode'
+import { site, socials, projects, milestones, journey, now, trips, shortLinks, featuredXPosts } from '@/content/site'
+import { PhotoSlider, Typing, Clock } from '@/components/Hero'
+import { SocialTile, CopyButton, SaveContact, WorkForm, Newsletter, GmWall } from '@/components/Widgets'
+import VnMap from '@/components/VnMap'
+import Icon from '@/components/Icon'
+import Logo from '@/components/Logo'
+import { safeQuery } from '@/lib/db'
+import { projectStatus, githubCalendar, latestVideo } from '@/lib/live'
+
+export const revalidate = 300
+
+export default async function Home() {
+  const [statuses, gh, video, xposts, gms, qr] = await Promise.all([
+    Promise.all(projects.map((p) => projectStatus(p.url))),
+    githubCalendar(site.githubUser),
+    latestVideo(),
+    safeQuery((db) => db`SELECT * FROM x_posts ORDER BY id DESC LIMIT 4`),
+    safeQuery((db) => db`SELECT id, address, message, created_at FROM gm ORDER BY id DESC LIMIT 30`),
+    QRCode.toString(site.url, { type: 'svg', margin: 0, color: { dark: '#0A0C0F', light: '#FFFFFF' } }),
+  ])
+  const xs = xposts.length ? xposts : featuredXPosts.map((x, i) => ({ ...x, id: 'f' + i }))
+  const maxGh = gh ? Math.max(1, ...gh.weeks.flat()) : 1
+  const ghColor = (v) => (v === 0 ? '#161B22' : v / maxGh > 0.66 ? 'var(--lime)' : v / maxGh > 0.33 ? 'color-mix(in srgb,var(--lime) 60%,#161B22)' : 'color-mix(in srgb,var(--lime) 30%,#161B22)')
+
+  return (
+    <>
+      {/* HERO */}
+      <section className="wrap hero" id="top">
+        <div className="rv">
+          <span className="live"><span className="dot" />Currently building: <b style={{ color: 'var(--ink)' }}>{site.currentlyBuilding}</b></span>
+          <h1>Hi, I&apos;m Khanh.<br />I build <em>on-chain</em><br />things people use.</h1>
+          <Typing />
+          <div className="cta">
+            <a className="btn pri" href="https://x.com/0xKevin42069" target="_blank" rel="noopener"><i className="fa-brands fa-x-twitter" /> Follow on X</a>
+            <a className="btn" href="#projects">See my projects</a>
+            <a className="btn" href="#contact"><i className="fa-regular fa-envelope" /> Contact</a>
+          </div>
+          <div className="meta">
+            <span><i className="fa-solid fa-location-dot" /> {site.location}</span>
+            <span><i className="fa-regular fa-clock" /> <Clock /> GMT+7</span>
+            <span><i className="fa-solid fa-graduation-cap" /> {site.school}</span>
+          </div>
+        </div>
+        <div className="rv"><PhotoSlider /></div>
+      </section>
+      <div className="wrap">
+        <div className="bw"><span className="lbl" style={{ marginRight: 6 }}>Built with</span>{site.builtWith.map((t) => <span key={t} className="chip">{t}</span>)}</div>
+      </div>
+
+      {/* LIVE STATS */}
+      <section className="wrap" style={{ paddingTop: 56 }}>
+        <div className="ls">
+          {site.liveStats.items.map((s) => (
+            <div key={s.label} className="card rv"><b className="cnt" data-n={s.n}>{s.n}</b><span>{s.label}</span><small><span className="dot" />live · {s.from}</small></div>
+          ))}
+        </div>
+        <p className="note">Numbers as of {site.liveStats.asOf}.</p>
+      </section>
+
+      {/* ABOUT */}
+      <section className="wrap sec" id="about">
+        <h2 className="rv">From watching charts<br />to shipping products.</h2>
+        <p className="sub rv">A short version of who I am, in numbers and words.</p>
+        <div className="bento">
+          <div className="card b-about rv">
+            <h3>About me</h3>
+            {site.about.map((p) => <p key={p.slice(0, 20)}>{p}</p>)}
+            <p style={{ margin: 0 }}>{site.aboutLast} <b style={{ color: 'var(--ink)' }}>{site.aboutStrong}</b></p>
+          </div>
+          {site.stats.map((s) => <div key={s.label} className="card stat rv"><b className="cnt" data-n={s.n} data-s={s.suffix || ''}>{s.n}{s.suffix}</b><span>{s.label}</span></div>)}
+          {gh ? (
+            <div className="card wide rv"><span className="lbl"><i className="fa-brands fa-github" /> {gh.total} contributions in the last year</span>
+              <div className="gh">{gh.weeks.flatMap((w, wi) => w.map((v, d) => <i key={wi + '-' + d} title={`${v} contributions`} style={{ background: ghColor(v) }} />))}</div></div>
+          ) : (
+            <a className="card wide rv" href={`https://github.com/${site.githubUser}`} target="_blank" rel="noopener" style={{ textDecoration: 'none' }}><span className="lbl"><i className="fa-brands fa-github" /> GitHub</span><p style={{ margin: '10px 0 0', color: '#C9D0D9' }}>See what I’m shipping on github.com/{site.githubUser}</p></a>
+          )}
+          <div className="card wide rv"><span className="lbl">Focus areas</span>
+            <div className="chips" style={{ marginTop: 12 }}>{['Launchpads', 'Token screeners', 'Sybil resistance', 'AI agents', 'Binance Alpha', 'Telegram bots'].map((c) => <span key={c} className="chip">{c}</span>)}</div></div>
+        </div>
+      </section>
+
+      {/* SOCIALS */}
+      <section className="wrap sec" id="social">
+        <h2 className="rv">Find me everywhere.</h2>
+        <p className="sub rv">Follow, DM or just say hi.</p>
+        <div className="soc">
+          {socials.map((s) => (
+            <SocialTile key={s.name} s={s}><Icon icon={s.icon} /><span className="t">{s.name}<small>{s.handle}</small></span></SocialTile>
+          ))}
+        </div>
+      </section>
+
+      {/* LATEST */}
+      <section className="wrap sec" id="latest">
+        <h2 className="rv">Latest updates.</h2>
+        <p className="sub rv">My newest posts on X and my latest video.</p>
+        {xs.length > 0 ? (
+          <div className="lt">
+            {xs.map((x) => (
+              <a key={x.id} className="card xp rv" href={x.url} target="_blank" rel="noopener">
+                <div className="h"><img src={site.portraits[0]} alt="" /><div><b>Khanh <i className="fa-solid fa-circle-check" style={{ color: '#1D9BF0', fontSize: 13 }} /></b><small>{site.handle}{x.posted ? ` · ${x.posted}` : ''}</small></div><i className="fa-brands fa-x-twitter" /></div>
+                <p>{x.text}</p>
+                {x.image && <div className="pic"><img src={x.image} alt="" loading="lazy" /></div>}
+                <div className="f"><span>x.com</span><span>View on X <i className="fa-solid fa-arrow-up-right-from-square" /></span></div>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <a className="card xp rv" href="https://x.com/0xKevin42069" target="_blank" rel="noopener" style={{ maxWidth: 560 }}>
+            <div className="h"><img src={site.portraits[0]} alt="" /><div><b>Khanh</b><small>{site.handle}</small></div><i className="fa-brands fa-x-twitter" /></div>
+            <p>Follow me on X for daily build updates.</p>
+            <div className="f"><span>x.com</span><span>Open X <i className="fa-solid fa-arrow-up-right-from-square" /></span></div>
+          </a>
+        )}
+        {video ? (
+          <a className="card yt rv" href={video.url} target="_blank" rel="noopener">
+            <div className="th"><img src={video.thumb} alt="" loading="lazy" /><i className="fa-brands fa-youtube" /></div>
+            <div className="t"><span className="lbl">Latest video · {video.published}</span><b>{video.title}</b><span style={{ color: 'var(--mute)' }}>@khanhuet97</span></div>
+          </a>
+        ) : (
+          <a className="card row rv" href="https://www.youtube.com/@khanhuet97" target="_blank" rel="noopener" style={{ marginTop: 16, textDecoration: 'none', maxWidth: 560 }}>
+            <i className="fa-brands fa-youtube" style={{ fontSize: 34, color: '#FF3B3B' }} /><div className="grow"><b>Watch my videos on YouTube</b><br /><small className="upd">@khanhuet97</small></div><i className="fa-solid fa-arrow-up-right-from-square" />
+          </a>
+        )}
+      </section>
+
+      {/* PROJECTS */}
+      <section className="wrap sec" id="projects">
+        <h2 className="rv">What I&apos;m building.</h2>
+        <p className="sub rv">Four products across two chains. Each one has its own page.</p>
+        <div className="pgrid">
+          {projects.map((p, i) => (
+            <a key={p.slug} className="card pc rv" href={'/' + p.slug} style={{ '--c': p.color }}>
+              <div className="top">
+                <Logo name={p.logo} />
+                <div style={{ textAlign: 'right' }}><span className={'st ' + p.status}>{p.statusLabel}</span><div className={'on ' + statuses[i]}><i />{statuses[i]}</div></div>
+              </div>
+              <h3>{p.name}</h3><p>{p.desc}</p>
+              <div className="chips">{p.chips.map((c) => <span key={c} className="chip">{c}</span>)}<span className="chip"><i className="fa-brands fa-telegram" /> @{p.bot}</span></div>
+              <span className="go">Open project page <i className="fa-solid fa-arrow-right" /></span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* MILESTONES */}
+      <section className="wrap sec" id="milestones">
+        <h2 className="rv">Milestones.</h2>
+        <p className="sub rv">Launches and events worth a badge.</p>
+        <div className="ach">
+          {milestones.map(([ic, t, d, when]) => <div key={t} className="card rv"><span className="ic"><i className={ic} /></span><b>{t}</b><span style={{ color: 'var(--mute)' }}>{d}</span><small>{when}</small></div>)}
+        </div>
+      </section>
+
+      {/* JOURNEY */}
+      <section className="wrap sec" id="journey">
+        <h2 className="rv">The journey.</h2>
+        <p className="sub rv">Nine years in crypto, one step at a time.</p>
+        <div className="tl">
+          <div className="fill" />
+          {journey.map((j, i) => (
+            <div key={j.year} className={'ms' + (i === journey.length - 1 ? ' now' : '')}>
+              <span className="yr">{j.year}</span>
+              <div className="card"><div><h3>{j.title}</h3><p>{j.text}</p></div>{j.photo && <img className="ph" src={j.photo} alt={j.title} loading="lazy" />}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* TRAVEL */}
+      <section className="wrap sec" id="travel">
+        <h2 className="rv">Places I&apos;ve been.</h2>
+        <p className="sub rv">Scroll to zoom, drag to move.{trips.length ? ' Every green pin is a trip. Click it to open the album.' : ''}</p>
+        <div className="trav">
+          <VnMap />
+          {trips.length ? (
+            <div className="albums rv">{trips.map((t) => <a key={t.id} className="al" href={'/travel/' + t.id}><img src={t.photos[0]} alt={t.name} loading="lazy" /><div><b>{t.name}</b><small>{t.year} · {t.photos.length} photos</small></div></a>)}</div>
+          ) : (
+            <div className="card soon rv"><i className="fa-solid fa-camera" style={{ fontSize: 28, color: 'var(--lime)' }} /><h3 style={{ fontSize: 26 }}>Travel albums coming soon.</h3><p style={{ color: 'var(--mute)', margin: 0 }}>Photos from my trips around Vietnam are on the way. Each pin on the map will open its own album.</p></div>
+          )}
+        </div>
+      </section>
+
+      {/* NOW + WORK WITH ME */}
+      <section className="wrap sec" id="now">
+        <div className="two">
+          <div className="card rv now" style={{ padding: 28 }}>
+            <h2 style={{ fontSize: 36 }}>Now.</h2><p className="upd" style={{ margin: '8px 0 18px' }}>Updated {now.updated}</p>
+            <ul>
+              {now.items.map(([ic, b, t]) => <li key={b}><i className={ic} /><span><b style={{ color: 'var(--ink)' }}>{b}</b> {t}</span></li>)}
+              <li><i className="fa-solid fa-pen-nib" /><span>Writing on the <a href="/blog" style={{ color: 'var(--lime)' }}>blog</a> about building with AI.</span></li>
+            </ul>
+          </div>
+          <WorkForm />
+        </div>
+      </section>
+
+      {/* GM + NEWSLETTER */}
+      <section className="wrap sec" id="gm">
+        <div className="two">
+          <div className="card rv" style={{ padding: 28 }}><GmWall initial={gms.map((g) => ({ ...g, created_at: String(g.created_at) }))} /></div>
+          <div className="card rv" style={{ padding: 28, display: 'flex', flexDirection: 'column', justifyContent: 'center', background: 'radial-gradient(70% 120% at 100% 0,color-mix(in srgb,var(--lime) 12%,transparent),transparent 60%),var(--card)' }}>
+            <h2 style={{ fontSize: 36 }}>The builder log.</h2>
+            <p style={{ color: 'var(--mute)', margin: '10px 0 22px' }}>One short email when something ships: new projects, lessons, alpha. No spam, unsubscribe anytime.</p>
+            <Newsletter />
+          </div>
+        </div>
+      </section>
+
+      {/* CONTACT */}
+      <section className="wrap sec" id="contact">
+        <div className="card ct rv">
+          <div>
+            <h2>Let&apos;s build<br />something real.</h2>
+            <div className="mail"><code>{site.email}</code><CopyButton text={site.email} label="Copy email" done="Email copied!" /></div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <a className="btn" href="https://t.me/khanhuet" target="_blank" rel="noopener"><i className="fa-brands fa-telegram" /> Message on Telegram</a>
+              <a className="btn" href={`mailto:${site.email}`}><i className="fa-regular fa-paper-plane" /> Open mail app</a>
+            </div>
+            <div className="sl"><span className="lbl" style={{ width: '100%' }}>Short links</span>{shortLinks.map(([k]) => <a key={k} href={'/' + k}>khanhuet.work/<b>{k}</b></a>)}</div>
+          </div>
+          <div className="qr"><div className="qrbox" dangerouslySetInnerHTML={{ __html: qr }} /><SaveContact /><small className="upd">Scan to open khanhuet.work</small></div>
+        </div>
+      </section>
+    </>
+  )
+}
+

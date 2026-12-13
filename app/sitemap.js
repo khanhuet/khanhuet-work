@@ -1,0 +1,17 @@
+import { projects, trips, site } from '@/content/site'
+import { safeQuery } from '@/lib/db'
+
+export const revalidate = 3600
+
+export default async function sitemap() {
+  const posts = await safeQuery((db) => db`SELECT slug, updated_at FROM posts WHERE status = 'published'`)
+  const u = (p) => site.url + p
+  return [
+    { url: u('/'), changeFrequency: 'weekly', priority: 1 },
+    { url: u('/blog'), changeFrequency: 'weekly', priority: 0.8 },
+    { url: u('/press'), priority: 0.5 },
+    ...projects.map((p) => ({ url: u('/' + p.slug), priority: 0.9 })),
+    ...trips.map((t) => ({ url: u('/travel/' + t.id), priority: 0.4 })),
+    ...posts.map((p) => ({ url: u('/blog/' + p.slug), lastModified: p.updated_at, priority: 0.7 })),
+  ]
+}
