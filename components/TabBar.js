@@ -7,7 +7,7 @@ import { tabIcons } from '@/content/tabIcons'
 const TABS = [
   ['home', 'Home', 'fa-solid fa-house', '/'],
   ['projects', 'Projects', 'fa-solid fa-cube', '/#projects'],
-  ['travel', 'Travel', 'fa-solid fa-earth-asia', '/#travel'],
+  ['travel', 'Travel', 'fa-solid fa-earth-asia', '/travel'],
   ['blog', 'Blog', 'fa-solid fa-pen-nib', '/blog'],
   ['contact', 'Contact', 'fa-solid fa-paper-plane', '/#contact'],
 ]
@@ -39,7 +39,7 @@ export default function TabBar() {
     if (path === '/' && href.startsWith('/')) {
       e.preventDefault()
       if (id === 'home') scrollTo({ top: 0, behavior: 'smooth' })
-      else if (id === 'blog') location.href = href
+      else if (id === 'blog' || id === 'travel') location.href = href
       else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
     }
   }

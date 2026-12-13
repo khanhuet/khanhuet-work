@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { projects, socials } from '@/content/site'
 import { toast } from '@/lib/toast'
 
-const NAV = [['About', '/#about'], ['Projects', '/#projects'], ['Hackathons', '/hackathon'], ['Journey', '/#journey'], ['Travel', '/#travel'], ['Blog', '/blog'], ['Crypto tools', '/crypto'], ['Contact', '/#contact']]
+const NAV = [['About', '/#about'], ['Projects', '/#projects'], ['Hackathons', '/hackathon'], ['Travel', '/travel'], ['Blog', '/blog'], ['Together', '/together'], ['Crypto', '/crypto'], ['Contact', '/#contact']]
 
 export default function Header() {
   const router = useRouter()
@@ -77,7 +77,7 @@ export default function Header() {
           <a className="brand" href="/" aria-label="KHANHUET home">KHANHUET</a>
           <nav aria-label="Main">
             {NAV.map(([n, h]) => <a key={n} href={h}>{n}</a>)}
-            <button className="nl" onClick={download}>Download App</button>
+            <button className="nl" onClick={download}>Download</button>
           </nav>
           <div className="hright">
             <button className="hbtn" onClick={() => { setQ(''); setSel(0); setKp(true) }} aria-label="Search"><i className="fa-solid fa-magnifying-glass" /><span>Ctrl K</span></button>
@@ -99,7 +99,7 @@ export default function Header() {
         <div className="dr-ft">
           <ThemePicker variant="row" />
           <button className="dr-row" onClick={toggleSound}><span><i className={`fa-solid fa-volume-${snd ? 'high' : 'xmark'}`} /> Sound effects</span><span className={`sw-t${snd ? ' on' : ''}`}><i /></span></button>
-          <button className="btn pri dr-dl" onClick={download}><i className="fa-solid fa-mobile-screen-button" /> Download App</button>
+          <button className="btn pri dr-dl" onClick={download}><i className="fa-solid fa-mobile-screen-button" /> Download</button>
         </div>
       </aside>
       {kp && (

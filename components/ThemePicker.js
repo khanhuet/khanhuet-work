@@ -23,7 +23,7 @@ export default function ThemePicker({ variant = 'button' }) {
   return (
     <div className={'thp ' + variant} ref={box}>
       <button type="button" className={variant === 'icon' ? 'hbtn' : variant === 'row' ? 'dr-row' : 'thp-btn'} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Theme">
-        {variant === 'icon' ? <><i className="fa-solid fa-palette" /><span>Theme</span></>
+        {variant === 'icon' ? <i className="fa-solid fa-palette" />
           : variant === 'row' ? <><span><i className="fa-solid fa-palette" /> Theme</span><span className="thp-cur">{label} <i className="fa-solid fa-chevron-down" /></span></>
           : variant === 'ficon' ? <i className="fa-solid fa-palette" title={'Theme: ' + label} /> : <><i className="fa-solid fa-palette" /> Theme: {label}</>}
       </button>

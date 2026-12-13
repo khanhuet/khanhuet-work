@@ -4,7 +4,7 @@ import { site, projects } from '@/content/site'
 
 const COLS = [
   ['Explore', [['About', '/#about'], ['Projects', '/#projects'], ['Hackathons', '/hackathon'], ['Journey', '/#journey'], ['Travel', '/#travel']]],
-  ['Read', [['Blog', '/blog'], ['Crypto tools', '/crypto'], ['Press kit', '/press'], ['Contact', '/#contact']]],
+  ['Read', [['Blog', '/blog'], ['Together', '/together'], ['Crypto', '/crypto'], ['Press kit', '/press'], ['Contact', '/#contact']]],
 ]
 const SOC = [['fa-brands fa-x-twitter', 'X', '/x'], ['fa-brands fa-telegram', 'Telegram', '/tg'], ['fa-brands fa-github', 'GitHub', '/gh'], ['fa-brands fa-youtube', 'YouTube', '/yt'], ['fa-brands fa-linkedin-in', 'LinkedIn', '/in'], ['fa-regular fa-envelope', 'Email', `mailto:${site.email}`]]
 

@@ -7,15 +7,15 @@ export const metadata = { title: 'Admin', robots: { index: false } }
 
 export default async function Admin() {
   const [posts, xposts, messages, subs, photos] = await Promise.all([
-    safeQuery((db) => db`SELECT id, slug, title, cover, status, updated_at FROM posts ORDER BY updated_at DESC`),
-    safeQuery((db) => db`SELECT * FROM x_posts ORDER BY id DESC`),
+    safeQuery((db) => db`SELECT id, slug, title, cover, status, category, event, result, hidden, sort, updated_at, published_at FROM posts ORDER BY sort DESC, id DESC`),
+    safeQuery((db) => db`SELECT * FROM x_posts ORDER BY sort DESC, id DESC`),
     safeQuery((db) => db`SELECT * FROM messages ORDER BY id DESC LIMIT 200`),
     safeQuery((db) => db`SELECT * FROM subscribers ORDER BY created_at DESC`),
     safeQuery((db) => db`SELECT id, url, position FROM hero_photos ORDER BY position, id`),
   ])
   const ser = (rows) => rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v instanceof Date ? v.toISOString() : v])))
   return (
-    <div className="wrap">
+    <div className="wrap ad-wrap">
       <AdminDashboard posts={ser(posts)} xposts={ser(xposts)} messages={ser(messages)} subs={ser(subs)} photos={ser(photos)} defaultPhotos={site.portraits} dbReady={!!process.env.DATABASE_URL} blobReady={!!process.env.BLOB_READ_WRITE_TOKEN} />
     </div>
   )

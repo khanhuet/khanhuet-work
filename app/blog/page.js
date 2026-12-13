@@ -1,5 +1,6 @@
 import { safeQuery } from '@/lib/db'
 import { readingTime } from '@/lib/sanitize'
+import { TOGETHER_NAMES } from '@/content/together'
 
 export const revalidate = 60
 export const metadata = { title: 'Blog', description: 'Notes on building with AI, crypto lessons and launch stories by Khanh.' }
@@ -11,7 +12,7 @@ function Cover({ src }) {
 }
 
 export default async function Blog() {
-  const posts = await safeQuery((db) => db`SELECT slug, title, excerpt, cover, category, html, published_at FROM posts WHERE status = 'published' AND category <> 'Hackathon' ORDER BY published_at DESC LIMIT 60`)
+  const posts = await safeQuery((db) => db`SELECT slug, title, excerpt, cover, category, html, published_at FROM posts WHERE status = 'published' AND category <> 'Hackathon' AND NOT (category = ANY(${TOGETHER_NAMES})) AND NOT COALESCE(hidden, false) ORDER BY sort DESC, published_at DESC LIMIT 60`)
   const [f, ...rest] = posts
   return (
     <div className="wrap">

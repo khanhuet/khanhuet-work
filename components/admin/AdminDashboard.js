@@ -1,165 +1,245 @@
 'use client'
 import { useState } from 'react'
 import { uploadImage } from './upload'
+import { RESULTS } from '@/content/hackathons'
+import { TOGETHER_NAMES } from '@/content/together'
 
-const d = (s) => new Date(s).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+const d = (s) => (s ? new Date(s).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '')
+const json = async (url, method, body) => {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.error || 'Something went wrong')
+  return j
+}
 
-export default function AdminDashboard({ posts, xposts: initX, messages, subs, photos: initP, defaultPhotos, dbReady, blobReady }) {
-  const [tab, setTab] = useState('photos')
-  const [photos, setPhotos] = useState(initP)
-  const photoReq = async (method, body, q = '') => {
-    setBusy(true); setErr('')
-    const r = await fetch('/api/admin/photos' + q, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
-    const j = await r.json()
-    if (r.ok) setPhotos(j); else setErr(j.error)
-    setBusy(false)
-  }
-  const addPhoto = async (file) => {
-    try { setBusy(true); const url = await uploadImage(file, { ratio: 4 / 5, maxW: 1000 }); await photoReq('POST', { url }) } catch (e) { setErr(e.message); setBusy(false) }
-  }
-  const movePhoto = (i, d) => {
-    const ids = photos.map((p) => p.id); const j = i + d
-    if (j < 0 || j >= ids.length) return
-    ;[ids[i], ids[j]] = [ids[j], ids[i]]
-    photoReq('PATCH', { order: ids })
-  }
-  const [xposts, setX] = useState(initX)
-  const [url, setUrl] = useState('')
+// Swap item i with its neighbour in a list (dir -1 = up, +1 = down)
+const swap = (list, i, dir) => {
+  const j = i + dir
+  if (j < 0 || j >= list.length) return list
+  const n = [...list]; [n[i], n[j]] = [n[j], n[i]]
+  return n
+}
+
+function Actions({ i, n, hidden, onMove, onHide, onDelete, children }) {
+  return (
+    <div className="ad-act">
+      <button className="ad-ib" onClick={() => onMove(-1)} disabled={i === 0} title="Move up" aria-label="Move up"><i className="fa-solid fa-arrow-up" /></button>
+      <button className="ad-ib" onClick={() => onMove(1)} disabled={i === n - 1} title="Move down" aria-label="Move down"><i className="fa-solid fa-arrow-down" /></button>
+      <button className={'ad-ib' + (hidden ? ' off' : '')} onClick={onHide} title={hidden ? 'Hidden: click to show' : 'Visible: click to hide'} aria-label={hidden ? 'Show' : 'Hide'}><i className={'fa-regular ' + (hidden ? 'fa-eye-slash' : 'fa-eye')} /></button>
+      {children}
+      <button className="ad-ib danger" onClick={onDelete} title="Delete" aria-label="Delete"><i className="fa-regular fa-trash-can" /></button>
+    </div>
+  )
+}
+
+export default function AdminDashboard({ posts: initPosts, xposts: initX, messages, subs, photos: initP, defaultPhotos, dbReady, blobReady }) {
+  const [tab, setTab] = useState('home')
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
+  const [msg, setMsg] = useState(['', ''])
+  const flash = (t, bad) => { setMsg([t, bad ? 'bad' : 'ok']); setTimeout(() => setMsg(['', '']), 3500) }
+  const run = async (fn, ok) => { setBusy(true); try { await fn(); ok && flash(ok) } catch (e) { flash(e.message, true) } setBusy(false) }
 
-  const addX = async (e) => {
-    e.preventDefault(); setBusy(true); setErr('')
-    const r = await fetch('/api/admin/xposts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })
-    const j = await r.json()
-    if (r.ok) { setX((x) => [j, ...x.filter((y) => y.id !== j.id)]); setUrl('') } else setErr(j.error)
-    setBusy(false)
-  }
-  const patchX = async (p, change) => {
-    const r = await fetch('/api/admin/xposts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p, ...change }) })
-    if (r.ok) { const j = await r.json(); setX((x) => x.map((y) => (y.id === j.id ? j : y))) }
-  }
-  const delX = async (id) => {
-    if (!confirm('Remove this post from the website?')) return
-    await fetch('/api/admin/xposts?id=' + id, { method: 'DELETE' })
-    setX((x) => x.filter((y) => y.id !== id))
-  }
-  const picX = async (p, file) => {
-    try { setBusy(true); const image = await uploadImage(file, { ratio: 16 / 9, maxW: 1200 }); await patchX(p, { image }) } catch (e) { setErr(e.message) }
-    setBusy(false)
-  }
+  // ---------- home photos ----------
+  const [photos, setPhotos] = useState(initP)
+  const addPhoto = (file) => run(async () => { const url = await uploadImage(file, { ratio: 4 / 5, maxW: 1000 }); setPhotos(await json('/api/admin/photos', 'POST', { url })) }, 'Photo added')
+  const movePhoto = (i, dir) => run(async () => { const n = swap(photos, i, dir); setPhotos(await json('/api/admin/photos', 'PATCH', { order: n.map((p) => p.id) })) })
+  const delPhoto = (id) => confirm('Remove this photo?') && run(async () => setPhotos(await json('/api/admin/photos?id=' + id, 'DELETE')), 'Photo removed')
+
+  // ---------- X posts ----------
+  const [xs, setX] = useState(initX)
+  const [url, setUrl] = useState('')
+  const [editX, setEditX] = useState(null)
+  const addX = (e) => { e.preventDefault(); run(async () => { const j = await json('/api/admin/xposts', 'POST', { url }); setX((x) => [j, ...x.filter((y) => y.id !== j.id)]); setUrl('') }, 'Post added: text and picture filled in from X') }
+  const moveX = (i, dir) => run(async () => { await json('/api/admin/xposts', 'PATCH', { id: xs[i].id, move: dir < 0 ? 'up' : 'down' }); setX(swap(xs, i, dir)) })
+  const hideX = (p) => run(async () => { await json('/api/admin/xposts', 'PATCH', { id: p.id, hidden: !p.hidden }); setX((x) => x.map((y) => (y.id === p.id ? { ...y, hidden: !p.hidden } : y))) }, p.hidden ? 'Shown on the site' : 'Hidden from the site')
+  const delX = (p) => confirm('Delete this X post from the website?') && run(async () => { await json('/api/admin/xposts?id=' + p.id, 'DELETE'); setX((x) => x.filter((y) => y.id !== p.id)) }, 'Deleted')
+  const saveX = (p, change) => run(async () => { const j = await json('/api/admin/xposts', 'PATCH', { id: p.id, text: p.text, image: p.image, ...change }); setX((x) => x.map((y) => (y.id === p.id ? { ...y, ...j } : y))) }, 'Saved')
+  const refetchX = (p) => run(async () => { const j = await json('/api/admin/xposts', 'POST', { url: p.url }); setX((x) => x.map((y) => (y.id === j.id ? { ...y, ...j } : y))) }, 'Updated from X')
+  const picX = (p, file) => run(async () => { const image = await uploadImage(file, { ratio: 16 / 9, maxW: 1200 }); await saveX(p, { image }) })
+  let shown = 0
+  const onHome = xs.map((p) => !p.hidden && shown++ < 4)
+
+  // ---------- blog + hackathon posts ----------
+  const [posts, setPosts] = useState(initPosts)
+  const blog = posts.filter((p) => p.category !== 'Hackathon' && !TOGETHER_NAMES.includes(p.category))
+  const together = posts.filter((p) => TOGETHER_NAMES.includes(p.category))
+  const hacks = posts.filter((p) => p.category === 'Hackathon')
+  const movePost = (list, i, dir) => run(async () => {
+    const a = list[i], b = list[i + dir]; if (!b) return
+    await json('/api/admin/posts', 'PATCH', { id: a.id, move: dir < 0 ? 'up' : 'down' })
+    setPosts((ps) => { const n = [...ps]; const ia = n.findIndex((p) => p.id === a.id), ib = n.findIndex((p) => p.id === b.id); [n[ia], n[ib]] = [n[ib], n[ia]]; return n })
+  })
+  const hidePost = (p) => run(async () => { await json('/api/admin/posts', 'PATCH', { id: p.id, hidden: !p.hidden }); setPosts((ps) => ps.map((y) => (y.id === p.id ? { ...y, hidden: !p.hidden } : y))) }, p.hidden ? 'Shown on the site' : 'Hidden from the site')
+  const delPost = (p) => confirm(`Delete “${p.title}” for good?`) && run(async () => { await json('/api/admin/posts?id=' + p.id, 'DELETE'); setPosts((ps) => ps.filter((y) => y.id !== p.id)) }, 'Deleted')
+
+  const NAV = [
+    ['home', 'fa-solid fa-gauge', 'Overview'],
+    ['photos', 'fa-regular fa-image', 'Home photos', `${photos.length}/5`],
+    ['x', 'fa-brands fa-x-twitter', 'Latest on X', xs.length],
+    ['blog', 'fa-solid fa-pen-nib', 'Blog', blog.length],
+    ['together', 'fa-solid fa-people-group', 'Together', together.length],
+    ['hack', 'fa-solid fa-trophy', 'Hackathons', hacks.length],
+    ['inbox', 'fa-regular fa-envelope', 'Messages', messages.length],
+    ['subs', 'fa-regular fa-bell', 'Subscribers', subs.length],
+  ]
+
+  const PostList = ({ list, kind }) => (
+    <div className="ad-list">
+      {list.length === 0 && <div className="ad-empty"><i className={kind === 'hack' ? 'fa-solid fa-trophy' : 'fa-solid fa-pen-nib'} /><p>Nothing here yet.</p><a className="btn pri" href={kind === 'hack' ? '/admin/blog/new?cat=hackathon' : kind === 'together' ? '/admin/blog/new?cat=together' : '/admin/blog/new'}><i className="fa-solid fa-plus" /> Write the first one</a></div>}
+      {list.map((p, i) => (
+        <div key={p.id} className={'ad-row' + (p.hidden ? ' is-hidden' : '')}>
+          <div className="ad-th">{p.cover ? <img src={p.cover} alt="" /> : <i className={kind === 'hack' ? 'fa-solid fa-trophy' : 'fa-solid fa-pen-nib'} />}</div>
+          <div className="ad-main">
+            <b>{p.title}</b>
+            <div className="ad-meta">
+              <span className={'ad-pill ' + (p.status === 'published' ? 'ok' : 'draft')}>{p.status === 'published' ? 'Published' : 'Draft'}</span>
+              {p.hidden && <span className="ad-pill hid">Hidden</span>}
+              {kind === 'hack' && p.result && <span className="ad-pill" style={{ color: RESULTS[p.result]?.color }}><i className={RESULTS[p.result]?.icon} /> {RESULTS[p.result]?.label}</span>}
+              <span>{kind === 'hack' ? p.event : p.category}</span><span>{d(p.published_at || p.updated_at)}</span>
+            </div>
+          </div>
+          <Actions i={i} n={list.length} hidden={p.hidden} onMove={(dir) => movePost(list, i, dir)} onHide={() => hidePost(p)} onDelete={() => delPost(p)}>
+            <a className="ad-ib" href={`/admin/blog/${p.id}`} title="Edit" aria-label="Edit"><i className="fa-solid fa-pen" /></a>
+            {p.status === 'published' && <a className="ad-ib" href={`/${kind === 'hack' ? 'hackathon' : kind === 'together' ? 'together' : 'blog'}/${p.slug}`} target="_blank" title="View" aria-label="View"><i className="fa-solid fa-arrow-up-right-from-square" /></a>}
+          </Actions>
+        </div>
+      ))}
+    </div>
+  )
 
   return (
-    <>
-      <div className="adm-top">
-        <div><span className="brand" style={{ fontSize: 18 }}>KHANHUET</span><h1 style={{ fontSize: 40, marginTop: 10 }}>Admin</h1></div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <a className="btn" href="/" target="_blank">View site</a>
-          <a className="btn pri" href="/admin/blog/new"><i className="fa-solid fa-plus" /> New post</a>
-          <a className="btn" href="/admin/blog/new?cat=hackathon"><i className="fa-solid fa-trophy" /> New hackathon post</a>
-          <form action="/api/logout" method="post"><button className="btn">Sign out</button></form>
+    <div className="ad">
+      <aside className="ad-side">
+        <a className="brand" href="/">KHANHUET</a>
+        <nav>{NAV.map(([k, ic, l, n]) => <button key={k} className={tab === k ? 'cur' : ''} onClick={() => setTab(k)}><i className={ic} /><span>{l}</span>{n !== undefined && <em>{n}</em>}</button>)}</nav>
+        <div className="ad-side-ft">
+          <a className="ad-link" href="/" target="_blank"><i className="fa-solid fa-arrow-up-right-from-square" /> View site</a>
+          <form action="/api/logout" method="post"><button className="ad-link"><i className="fa-solid fa-arrow-right-from-bracket" /> Sign out</button></form>
         </div>
-      </div>
-      {!dbReady && <p className="err">Database is not connected yet. Add DATABASE_URL in Vercel (see README).</p>}
-      {!blobReady && <p className="err">Image uploads are off. Connect Vercel Blob (see README).</p>}
-      <div className="tabs" role="tablist">
-        {[['photos', `Home photos (${photos.length}/5)`], ['blog', `Blog posts (${posts.length})`], ['x', `X posts (${xposts.length})`], ['inbox', `Messages (${messages.length})`], ['subs', `Subscribers (${subs.length})`]].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
-        ))}
-      </div>
+      </aside>
 
-      {tab === 'photos' && (
-        <div className="card" style={{ padding: 20 }}>
-          <b>Home page photos</b>
-          <p className="note" style={{ margin: '4px 0 16px' }}>Up to 5 photos. They change every 5 seconds in this order. Photos are cropped to 4:5 automatically.{photos.length === 0 && ' Until you add one here, the site shows the built-in photos below.'}</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 12 }}>
-            {(photos.length ? photos : defaultPhotos.map((url, i) => ({ id: 'd' + i, url, builtin: true }))).map((p, i) => (
-              <div key={p.id} style={{ display: 'grid', gap: 6 }}>
-                <img src={p.url} alt={`Photo ${i + 1}`} style={{ width: '100%', aspectRatio: '4/5', objectFit: 'cover', borderRadius: 12, border: '1px solid var(--line)', opacity: p.builtin ? 0.6 : 1 }} />
-                {p.builtin ? <small className="upd">built-in #{i + 1}</small> : (
-                  <div style={{ display: 'flex', gap: 4 }}>
-                    <button className="hbtn" onClick={() => movePhoto(i, -1)} disabled={busy || i === 0} aria-label="Move left"><i className="fa-solid fa-arrow-left" /></button>
-                    <button className="hbtn" onClick={() => movePhoto(i, 1)} disabled={busy || i === photos.length - 1} aria-label="Move right"><i className="fa-solid fa-arrow-right" /></button>
-                    <button className="hbtn" style={{ marginLeft: 'auto', color: 'var(--coral)' }} onClick={() => confirm('Remove this photo?') && photoReq('DELETE', null, '?id=' + p.id)} disabled={busy} aria-label="Delete"><i className="fa-solid fa-trash" /></button>
-                  </div>
-                )}
-              </div>
-            ))}
-            {photos.length < 5 && (
-              <label className="drop" style={{ aspectRatio: '4/5' }}>
-                <input type="file" accept="image/*" onChange={(e) => { e.target.files[0] && addPhoto(e.target.files[0]); e.target.value = '' }} aria-label="Add photo" />
-                <span><i className="fa-solid fa-plus" style={{ fontSize: 22, display: 'block', marginBottom: 6 }} />{busy ? 'Uploading…' : 'Add photo'}</span>
-              </label>
-            )}
-          </div>
-          {err && <p className="err">{err}</p>}
-        </div>
-      )}
+      <section className="ad-body">
+        {(!dbReady || !blobReady) && <div className="ad-warn">{!dbReady && <p><i className="fa-solid fa-triangle-exclamation" /> Database is not connected.</p>}{!blobReady && <p><i className="fa-solid fa-triangle-exclamation" /> Image uploads are off (no Blob store).</p>}</div>}
+        {msg[0] && <div className={'ad-toast ' + msg[1]} role="status">{msg[0]}</div>}
 
-      {tab === 'blog' && (
-        <div className="rows">
-          {posts.length === 0 && <p className="note">No posts yet. Click “New post”.</p>}
-          {posts.map((p) => (
-            <div key={p.id} className="card row">
-              {p.cover ? <img src={p.cover} alt="" /> : <span className="chip">no cover</span>}
-              <div className="grow"><b>{p.title}</b><br /><small className="upd">/blog/{p.slug} · {d(p.updated_at)}</small></div>
-              <span className={'st ' + (p.status === 'published' ? 'live' : 'test')}>{p.status}</span>
-              <a className="btn" href={`/admin/blog/${p.id}`}><i className="fa-solid fa-pen" /> Edit</a>
-              {p.status === 'published' && <a className="btn" href={`/blog/${p.slug}`} target="_blank">View</a>}
+        {tab === 'home' && (
+          <>
+            <div className="ad-hd"><div><h1>Hi Khanh 👋</h1><p>Everything on khanhuet.work, in one place.</p></div></div>
+            <div className="ad-quick">
+              <a href="/admin/blog/new"><i className="fa-solid fa-pen-nib" /><b>New blog post</b><span>Write with photos</span></a>
+              <a href="/admin/blog/new?cat=hackathon"><i className="fa-solid fa-trophy" /><b>New hackathon post</b><span>Build diary + result</span></a>
+              <a href="/admin/blog/new?cat=together"><i className="fa-solid fa-people-group" /><b>New journal entry</b><span>Research, airdrops, trades</span></a>
+              <button onClick={() => setTab('x')}><i className="fa-brands fa-x-twitter" /><b>Add an X post</b><span>Paste a link, done</span></button>
+              <button onClick={() => setTab('photos')}><i className="fa-regular fa-image" /><b>Home photos</b><span>{photos.length}/5 used</span></button>
             </div>
-          ))}
-        </div>
-      )}
-
-      {tab === 'x' && (
-        <>
-          <form className="card" onSubmit={addX} style={{ padding: 20, display: 'grid', gap: 10, marginBottom: 14 }}>
-            <b>Add a post from X</b>
-            <p className="note" style={{ margin: 0 }}>Paste the link of your post. The text is filled in automatically. Then add a picture if the post has one. The home page shows the newest 4.</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://x.com/0xKevin42069/status/…" style={{ flex: '1 1 300px' }} required />
-              <button className="btn pri" disabled={busy}>{busy ? 'Working…' : 'Add post'}</button>
+            <div className="ad-stats">
+              {[['Blog posts', blog.length, 'blog'], ['Together', together.length, 'together'], ['Hackathons', hacks.length, 'hack'], ['X posts', xs.length, 'x'], ['Messages', messages.length, 'inbox'], ['Subscribers', subs.length, 'subs']].map(([l, n, k]) => <button key={l} onClick={() => setTab(k)}><b>{n}</b><span>{l}</span></button>)}
             </div>
-            {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
-          </form>
-          <div className="rows">
-            {xposts.map((p) => (
-              <div key={p.id} className="card row" style={{ alignItems: 'flex-start' }}>
-                {p.image ? <img src={p.image} alt="" /> : <span className="chip">no picture</span>}
-                <div className="grow">
-                  <textarea defaultValue={p.text} rows={3} onBlur={(e) => e.target.value !== p.text && patchX(p, { text: e.target.value })} aria-label="Post text" />
-                  <small className="upd"><a href={p.url} target="_blank" rel="noopener">{p.url}</a> {p.posted && '· ' + p.posted}</small>
+            {messages[0] && <div className="ad-card"><div className="ad-card-hd"><b>Latest message</b><button className="ad-link" onClick={() => setTab('inbox')}>All messages →</button></div><p className="ad-msg"><b>{messages[0].name}</b> · {messages[0].contact}<br />{messages[0].body}</p></div>}
+          </>
+        )}
+
+        {tab === 'photos' && (
+          <>
+            <div className="ad-hd"><div><h1>Home photos</h1><p>Up to 5. They change every 5 seconds, in this order. Cropped to 4:5 automatically.</p></div></div>
+            <div className="ad-photos">
+              {(photos.length ? photos : defaultPhotos.map((u, i) => ({ id: 'd' + i, url: u, builtin: true }))).map((p, i) => (
+                <div key={p.id} className="ad-ph">
+                  <img src={p.url} alt={`Photo ${i + 1}`} style={{ opacity: p.builtin ? 0.55 : 1 }} />
+                  {p.builtin ? <small>Built-in · shown until you add one</small> : (
+                    <div className="ad-act">
+                      <button className="ad-ib" onClick={() => movePhoto(i, -1)} disabled={busy || i === 0} aria-label="Move left"><i className="fa-solid fa-arrow-left" /></button>
+                      <button className="ad-ib" onClick={() => movePhoto(i, 1)} disabled={busy || i === photos.length - 1} aria-label="Move right"><i className="fa-solid fa-arrow-right" /></button>
+                      <button className="ad-ib danger" onClick={() => delPhoto(p.id)} disabled={busy} aria-label="Delete"><i className="fa-regular fa-trash-can" /></button>
+                    </div>
+                  )}
                 </div>
-                <label className="btn" style={{ cursor: 'pointer' }}><i className="fa-regular fa-image" /> Picture<input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && picX(p, e.target.files[0])} /></label>
-                {p.image && <button className="btn" onClick={() => patchX(p, { image: '' })}>Remove picture</button>}
-                <button className="btn danger" onClick={() => delX(p.id)}><i className="fa-solid fa-trash" /></button>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {tab === 'inbox' && (
-        <div className="rows">
-          {messages.length === 0 && <p className="note">No messages yet.</p>}
-          {messages.map((m) => (
-            <div key={m.id} className="card row" style={{ alignItems: 'flex-start' }}>
-              <div className="grow"><span className="chip">{m.kind}</span> <b>{m.name}</b> · {m.contact}<p style={{ margin: '8px 0 0', color: '#C9D0D9', whiteSpace: 'pre-line' }}>{m.body}</p></div>
-              <small className="upd">{d(m.created_at)}</small>
+              ))}
+              {photos.length < 5 && (
+                <label className="ad-drop">
+                  <input type="file" accept="image/*" onChange={(e) => { e.target.files[0] && addPhoto(e.target.files[0]); e.target.value = '' }} />
+                  <i className="fa-solid fa-plus" /><span>{busy ? 'Uploading…' : 'Add photo'}</span>
+                </label>
+              )}
             </div>
-          ))}
-        </div>
-      )}
+          </>
+        )}
 
-      {tab === 'subs' && (
-        <div className="card" style={{ padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-            <b>{subs.length} subscribers</b>
-            <button className="btn" onClick={() => navigator.clipboard.writeText(subs.map((s) => s.email).join('\n'))}><i className="fa-regular fa-copy" /> Copy all emails</button>
-          </div>
-          {subs.map((s) => <div key={s.email} className="stt" style={{ padding: '6px 0', borderTop: '1px solid var(--line)' }}><span>{s.email}</span><span>{d(s.created_at)}</span></div>)}
-        </div>
-      )}
-    </>
+        {tab === 'x' && (
+          <>
+            <div className="ad-hd"><div><h1>Latest on X</h1><p>The home page shows the first 4 visible posts. Hide or reorder them here.</p></div></div>
+            <form className="ad-add" onSubmit={addX}>
+              <i className="fa-brands fa-x-twitter" />
+              <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a post link: https://x.com/0xKevin42069/status/…" required />
+              <button className="btn pri" disabled={busy}>{busy ? 'Reading X…' : 'Add post'}</button>
+            </form>
+            <p className="note">Text, date and picture are filled in from X automatically.</p>
+            <div className="ad-list">
+              {xs.map((p, i) => (
+                <div key={p.id} className={'ad-row' + (p.hidden ? ' is-hidden' : '')}>
+                  <div className="ad-th wide">{p.image ? <img src={p.image} alt="" referrerPolicy="no-referrer" /> : <i className="fa-brands fa-x-twitter" />}</div>
+                  <div className="ad-main">
+                    {editX === p.id
+                      ? <textarea defaultValue={p.text} rows={5} autoFocus onBlur={(e) => { setEditX(null); e.target.value !== p.text && saveX(p, { text: e.target.value }) }} />
+                      : <p className="ad-txt" onClick={() => setEditX(p.id)} title="Click to edit">{p.text || <em>No text</em>}</p>}
+                    <div className="ad-meta">
+                      {onHome[i] && <span className="ad-pill ok">On home</span>}
+                      {p.hidden && <span className="ad-pill hid">Hidden</span>}
+                      <span>{p.posted}</span><a href={p.url} target="_blank" rel="noopener">Open on X ↗</a>
+                    </div>
+                  </div>
+                  <Actions i={i} n={xs.length} hidden={p.hidden} onMove={(dir) => moveX(i, dir)} onHide={() => hideX(p)} onDelete={() => delX(p)}>
+                    <button className="ad-ib" onClick={() => refetchX(p)} title="Read again from X" aria-label="Refresh from X"><i className="fa-solid fa-rotate" /></button>
+                    <label className="ad-ib" title="Change picture" aria-label="Change picture"><i className="fa-regular fa-image" /><input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && picX(p, e.target.files[0])} /></label>
+                  </Actions>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {tab === 'blog' && (
+          <>
+            <div className="ad-hd"><div><h1>Blog</h1><p>Order here = order on /blog. Hidden posts stay saved but are not shown.</p></div><a className="btn pri" href="/admin/blog/new"><i className="fa-solid fa-plus" /> New post</a></div>
+            <PostList list={blog} kind="blog" />
+          </>
+        )}
+
+        {tab === 'together' && (
+          <>
+            <div className="ad-hd"><div><h1>Together</h1><p>Your crypto journal on /together: Research, Tools, Airdrop, Trading, Market, Journal.</p></div><a className="btn pri" href="/admin/blog/new?cat=together"><i className="fa-solid fa-plus" /> New journal entry</a></div>
+            <PostList list={together} kind="together" />
+          </>
+        )}
+
+        {tab === 'hack' && (
+          <>
+            <div className="ad-hd"><div><h1>Hackathons</h1><p>The home page shows the first 4 visible. Order here = order on /hackathon.</p></div><a className="btn pri" href="/admin/blog/new?cat=hackathon"><i className="fa-solid fa-plus" /> New hackathon post</a></div>
+            <PostList list={hacks} kind="hack" />
+          </>
+        )}
+
+        {tab === 'inbox' && (
+          <>
+            <div className="ad-hd"><div><h1>Messages</h1><p>From the contact and work-with-me forms.</p></div></div>
+            <div className="ad-list">
+              {messages.length === 0 && <div className="ad-empty"><i className="fa-regular fa-envelope" /><p>No messages yet.</p></div>}
+              {messages.map((m) => (
+                <div key={m.id} className="ad-row" style={{ alignItems: 'flex-start' }}>
+                  <div className="ad-main"><div className="ad-meta"><span className="ad-pill">{m.kind}</span><b style={{ color: 'var(--ink)' }}>{m.name}</b><span>{m.contact}</span><span>{d(m.created_at)}</span></div><p className="ad-body-txt">{m.body}</p></div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {tab === 'subs' && (
+          <>
+            <div className="ad-hd"><div><h1>Subscribers</h1><p>{subs.length} people get the builder log.</p></div><button className="btn" onClick={() => { navigator.clipboard.writeText(subs.map((s) => s.email).join('\n')); flash('Emails copied') }}><i className="fa-regular fa-copy" /> Copy all emails</button></div>
+            <div className="ad-list">{subs.map((s) => <div key={s.email} className="ad-row"><div className="ad-main"><b>{s.email}</b></div><span className="ad-meta">{d(s.created_at)}</span></div>)}</div>
+          </>
+        )}
+      </section>
+    </div>
   )
 }

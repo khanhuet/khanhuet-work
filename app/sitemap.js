@@ -11,8 +11,10 @@ export default async function sitemap() {
     { url: u('/blog'), changeFrequency: 'weekly', priority: 0.8 },
     { url: u('/hackathon'), changeFrequency: 'weekly', priority: 0.8 },
     { url: u('/crypto'), changeFrequency: 'weekly', priority: 0.8 },
+    { url: u('/together'), changeFrequency: 'weekly', priority: 0.8 },
     { url: u('/press'), priority: 0.5 },
     ...projects.map((p) => ({ url: u('/' + p.slug), priority: 0.9 })),
+    { url: u('/travel'), changeFrequency: 'monthly', priority: 0.6 },
     ...trips.map((t) => ({ url: u('/travel/' + t.id), priority: 0.4 })),
     ...posts.map((p) => ({ url: u('/blog/' + p.slug), lastModified: p.updated_at, priority: 0.7 })),
   ]

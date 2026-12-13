@@ -2,11 +2,12 @@ import { notFound, redirect } from 'next/navigation'
 import { safeQuery } from '@/lib/db'
 import { cleanHtml, headings, withHeadingIds, readingTime } from '@/lib/sanitize'
 import { site } from '@/content/site'
+import { TOGETHER_NAMES } from '@/content/together'
 
 export const revalidate = 60
 
 async function getPost(slug) {
-  const rows = await safeQuery((db) => db`SELECT * FROM posts WHERE slug = ${slug} AND status = 'published' LIMIT 1`)
+  const rows = await safeQuery((db) => db`SELECT * FROM posts WHERE slug = ${slug} AND status = 'published' AND NOT COALESCE(hidden, false) LIMIT 1`)
   return rows[0]
 }
 
@@ -22,6 +23,7 @@ export default async function Post({ params }) {
   const p = await getPost(slug)
   if (!p) notFound()
   if (p.category === 'Hackathon') redirect(`/hackathon/${p.slug}`)
+  if (TOGETHER_NAMES.includes(p.category)) redirect(`/together/${p.slug}`)
   const html = withHeadingIds(cleanHtml(p.html))
   const toc = headings(html)
   const date = new Date(p.published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })

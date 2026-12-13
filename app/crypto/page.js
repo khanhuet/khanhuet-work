@@ -17,7 +17,7 @@ export default async function Crypto() {
         <div>
           <span className="chip">khanhuet.work/crypto</span>
           <h1 style={{ marginTop: 14 }}>Crypto tools.</h1>
-          <p className="sub" style={{ margin: '10px 0 0' }}>{total} sites I use to trade, research and build. Star the ones you use, they stay at the top on your device.</p>
+          <p className="sub" style={{ margin: '10px 0 0' }}>{total} tools and websites for crypto, from your first wallet to pro trading and research. Grouped by topic and level. Star the ones you use, they stay at the top on your device.</p>
         </div>
       </div>
       <CryptoBoard cats={cryptoCats} market={market} />

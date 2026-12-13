@@ -21,8 +21,8 @@ export async function POST(req) {
       ;[row] = await db`UPDATE posts SET slug=${slug}, title=${title}, excerpt=${vals.excerpt}, cover=${vals.cover}, category=${vals.category}, tags=${vals.tags}, event=${vals.event}, result=${vals.result}, html=${html}, status=${status},
         updated_at=now(), published_at = CASE WHEN ${status} = 'published' AND published_at IS NULL THEN now() ELSE published_at END WHERE id=${b.id} RETURNING id, slug, status`
     } else {
-      ;[row] = await db`INSERT INTO posts (slug, title, excerpt, cover, category, tags, event, result, html, status, published_at)
-        VALUES (${slug}, ${title}, ${vals.excerpt}, ${vals.cover}, ${vals.category}, ${vals.tags}, ${vals.event}, ${vals.result}, ${html}, ${status}, ${status === 'published' ? new Date() : null}) RETURNING id, slug, status`
+      ;[row] = await db`INSERT INTO posts (slug, title, excerpt, cover, category, tags, event, result, html, status, published_at, sort)
+        VALUES (${slug}, ${title}, ${vals.excerpt}, ${vals.cover}, ${vals.category}, ${vals.tags}, ${vals.event}, ${vals.result}, ${html}, ${status}, ${status === 'published' ? new Date() : null}, (SELECT COALESCE(MAX(sort), 0) + 1 FROM posts)) RETURNING id, slug, status`
     }
     revalidatePath('/blog'); revalidatePath(`/blog/${row.slug}`); revalidatePath('/hackathon'); revalidatePath(`/hackathon/${row.slug}`); revalidatePath('/'); revalidatePath('/sitemap.xml')
     return NextResponse.json(row)
@@ -30,6 +30,25 @@ export async function POST(req) {
     const dup = /duplicate key/.test(e.message)
     return NextResponse.json({ error: dup ? 'Another post already uses this URL. Change the URL field.' : e.message }, { status: 400 })
   }
+}
+
+// Show / hide or move a post up / down within its section (Blog or Hackathon)
+export async function PATCH(req) {
+  const db = await getDb(); if (!db) return noDb()
+  const b = await req.json()
+  if (typeof b.hidden === 'boolean') await db`UPDATE posts SET hidden = ${b.hidden} WHERE id = ${b.id}`
+  if (b.move) {
+    const [me] = await db`SELECT id, sort, category FROM posts WHERE id = ${b.id}`
+    if (me) {
+      const hk = me.category === 'Hackathon'
+      const [nb] = b.move === 'up'
+        ? await db`SELECT id, sort FROM posts WHERE sort > ${me.sort} AND (category = 'Hackathon') = ${hk} ORDER BY sort ASC LIMIT 1`
+        : await db`SELECT id, sort FROM posts WHERE sort < ${me.sort} AND (category = 'Hackathon') = ${hk} ORDER BY sort DESC LIMIT 1`
+      if (nb) { await db`UPDATE posts SET sort = ${nb.sort} WHERE id = ${me.id}`; await db`UPDATE posts SET sort = ${me.sort} WHERE id = ${nb.id}` }
+    }
+  }
+  revalidatePath('/blog'); revalidatePath('/hackathon'); revalidatePath('/')
+  return NextResponse.json({ ok: true })
 }
 
 export async function DELETE(req) {

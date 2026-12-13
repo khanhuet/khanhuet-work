@@ -8,7 +8,7 @@ export const metadata = { title: 'Write', robots: { index: false } }
 export default async function EditPost({ params, searchParams }) {
   const { id } = await params
   const sp = (await searchParams) || {}
-  let post = { id: null, title: '', excerpt: '', cover: '', category: sp.cat === 'hackathon' ? 'Hackathon' : 'Building', event: '', result: 'building', tags: '', slug: '', status: 'draft', html: '<h2>Introduction</h2><p>Start writing here.</p><h2>Main part</h2><p></p><h2>Appendix</h2><p>Links, sources and extra notes.</p>' }
+  let post = { id: null, title: '', excerpt: '', cover: '', category: sp.cat === 'hackathon' ? 'Hackathon' : sp.cat === 'together' ? 'Research' : 'Building', event: '', result: 'building', tags: '', slug: '', status: 'draft', html: '<h2>Introduction</h2><p>Start writing here.</p><h2>Main part</h2><p></p><h2>Appendix</h2><p>Links, sources and extra notes.</p>' }
   if (id !== 'new') {
     const rows = await safeQuery((db) => db`SELECT * FROM posts WHERE id = ${Number(id)} LIMIT 1`)
     if (!rows[0]) notFound()

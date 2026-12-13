@@ -16,6 +16,7 @@ function Fav({ url, name }) {
 export default function CryptoBoard({ cats, market }) {
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('all')
+  const [lvl, setLvl] = useState('all')
   const [stars, setStars] = useState([])
   const [m, setM] = useState(market)
 
@@ -26,9 +27,9 @@ export default function CryptoBoard({ cats, market }) {
   }, [])
   const toggle = (u) => setStars((s) => { const n = s.includes(u) ? s.filter((x) => x !== u) : [...s, u]; try { localStorage.setItem('kh-crypto-stars', JSON.stringify(n)) } catch {} return n })
 
-  const all = useMemo(() => cats.flatMap((c) => c.tools.map(([name, url, note, o = {}]) => ({ name, url, note, ...o, cat: c.id, catName: c.name }))), [cats])
+  const all = useMemo(() => cats.flatMap((c) => c.tools.map(([name, url, note, o = {}]) => ({ name, url, note, ...o, cat: c.id, catName: c.name, level: c.level }))), [cats])
   const term = q.trim().toLowerCase()
-  const match = (t) => (!term || (t.name + ' ' + t.note + ' ' + host(t.url) + ' ' + t.catName).toLowerCase().includes(term)) && (cat === 'all' || t.cat === cat)
+  const match = (t) => (!term || (t.name + ' ' + t.note + ' ' + host(t.url) + ' ' + t.catName).toLowerCase().includes(term)) && (cat === 'all' || t.cat === cat) && (lvl === 'all' || t.level === lvl)
   const starred = all.filter((t) => stars.includes(t.url))
   const picks = all.filter((t) => t.pick)
 
@@ -62,13 +63,16 @@ export default function CryptoBoard({ cats, market }) {
 
       <div className="cx-bar2">
         <label className="cx-q"><i className="fa-solid fa-magnifying-glass" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools: charts, unlocks, revoke…" aria-label="Search tools" /></label>
+        <div className="cx-lv" role="group" aria-label="Level">
+          {[['all', 'All levels'], ['Beginner', '🌱 Beginner'], ['Intermediate', '⚡ Intermediate'], ['Pro', '🧠 Pro']].map(([k, l]) => <button key={k} className={lvl === k ? 'on' : ''} onClick={() => setLvl(k)}>{l}</button>)}
+        </div>
         <div className="cx-cats" role="tablist">
           <button className={cat === 'all' ? 'on' : ''} onClick={() => setCat('all')}>All</button>
           {cats.map((c) => <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)}><i className={c.icon} /> {c.name}</button>)}
         </div>
       </div>
 
-      {!term && cat === 'all' && (
+      {!term && cat === 'all' && lvl === 'all' && (
         <div className="cx-sec">
           <h3><i className="fa-solid fa-star" style={{ color: 'var(--lime)' }} /> {starred.length ? 'Your stars' : 'My daily stack'}</h3>
           <div className="cx-grid">{(starred.length ? starred : picks).map((t) => <Card key={t.url} t={t} />)}</div>
@@ -81,12 +85,12 @@ export default function CryptoBoard({ cats, market }) {
         if (!list.length) return null
         return (
           <div key={c.id} className="cx-sec">
-            <h3><i className={c.icon} /> {c.name} <span>{list.length}</span></h3>
+            <h3><i className={c.icon} /> {c.name} <span>{list.length}</span><em className={'lv ' + c.level}>{c.level}</em></h3>
             <div className="cx-grid">{list.map((t) => <Card key={t.url} t={t} />)}</div>
           </div>
         )
       })}
-      {term && !all.some(match) && <div className="card" style={{ padding: 24 }}>No tool matches “{q}”.</div>}
+      {(term || lvl !== 'all') && !all.some(match) && <div className="card" style={{ padding: 24 }}>No tool matches “{q}”.</div>}
       <p className="note" style={{ marginTop: 30 }}>Links go to the official sites. Nothing here is financial advice. Always check a token before you buy it.</p>
     </>
   )

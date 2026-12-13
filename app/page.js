@@ -22,7 +22,7 @@ export default async function Home() {
     Promise.all(projects.map((p) => projectStatus(p.url))),
     githubCalendar(site.githubUser),
     latestVideo(),
-    safeQuery((db) => db`SELECT * FROM x_posts ORDER BY id DESC LIMIT 4`),
+    safeQuery((db) => db`SELECT * FROM x_posts WHERE NOT COALESCE(hidden, false) ORDER BY sort DESC, id DESC LIMIT 4`),
     safeQuery((db) => db`SELECT id, address, message, created_at FROM gm ORDER BY id DESC LIMIT 30`),
     QRCode.toString(site.url, { type: 'svg', margin: 0, color: { dark: '#0A0C0F', light: '#FFFFFF' } }),
     safeQuery((db) => db`SELECT url FROM hero_photos ORDER BY position, id LIMIT 5`),
@@ -108,10 +108,15 @@ export default async function Home() {
           <div className="lt">
             {xs.map((x) => (
               <a key={x.id} className="card xp rv" href={x.url} target="_blank" rel="noopener">
-                <div className="h"><img src={site.portraits[0]} alt="" /><div><b>Khanh <i className="fa-solid fa-circle-check" style={{ color: '#1D9BF0', fontSize: 13 }} /></b><small>{site.handle}{x.posted ? ` · ${x.posted}` : ''}</small></div><i className="fa-brands fa-x-twitter" /></div>
-                <p>{x.text}</p>
-                {x.image && <div className="pic"><img src={x.image} alt="" loading="lazy" /></div>}
-                <div className="f"><span>x.com</span><span>View on X <i className="fa-solid fa-arrow-up-right-from-square" /></span></div>
+                <div className="pic">
+                  {x.image ? <img src={x.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="pic-ph"><i className="fa-brands fa-x-twitter" /></span>}
+                  <span className="xbadge"><i className="fa-brands fa-x-twitter" /></span>
+                </div>
+                <div className="xb">
+                  <div className="h"><img src={site.portraits[0]} alt="" /><div><b>{site.displayName} <i className="fa-solid fa-circle-check" style={{ color: '#1D9BF0', fontSize: 12 }} /></b><small>{x.posted || site.handle}</small></div></div>
+                  <p>{x.text}</p>
+                  <span className="f"><span>{site.handle}</span><span className="go">Read more <i className="fa-solid fa-arrow-right" /></span></span>
+                </div>
               </a>
             ))}
           </div>
@@ -198,10 +203,10 @@ export default async function Home() {
       {/* TRAVEL */}
       <section className="wrap sec" id="travel">
         <h2 className="rv">Places I&apos;ve been.</h2>
-        <p className="sub rv">Scroll to zoom, drag to move. Green pins open an album, grey pins are coming soon.</p>
+        <p className="sub rv">Almost every corner of Vietnam, one album per place. Tap a pin or an album to open it.</p>
         <div className="trav">
           <VnMap />
-          <div className="rv">
+          <div className="rv albw">
             <div className="albums">
               {trips.map((t) => {
                 const has = t.photos.length > 0
@@ -210,13 +215,12 @@ export default async function Home() {
                     <div className="cv" style={{ '--g': `linear-gradient(135deg,${t.cover || '#1A222C,#0A0D11'})` }}>
                       {has ? <img src={t.photos[0]} alt={t.name} loading="lazy" /> : <span className="soon-chip"><i className="fa-solid fa-clock" /> Coming soon</span>}
                     </div>
-                    <div className="t"><b>{t.name}</b><small>{t.year} · {has ? `${t.photos.length} photos` : 'photos soon'}</small></div>
+                    <div className="t"><b>{t.name}</b><small>{t.year} · {has ? `${t.photos.length} photos` : 'coming soon'}</small></div>
                   </>
                 )
-                return has ? <a key={t.id} className="al" href={'/travel/' + t.id}>{inner}</a> : <div key={t.id} className="al off">{inner}</div>
+                return <a key={t.id} className={'al' + (has ? '' : ' off')} href={'/travel/' + t.id}>{inner}</a>
               })}
             </div>
-            <p className="note">Each place gets its own album of about 20 photos. Albums open as soon as the photos are uploaded.</p>
           </div>
         </div>
       </section>
