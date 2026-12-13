@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Unpack website code from the release zip
         env:
           GH_TOKEN: ${{ github.token }}
@@ -20,4 +22,4 @@ jobs:
           git config user.email "khanhuet.work@gmail.com"
           git add -A
           git commit -m "Add khanhuet.work website (Next.js)"
-          git push
+          git push origin HEAD:main
