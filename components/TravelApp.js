@@ -115,6 +115,7 @@ export default function TravelApp({ trips, initial = null }) {
       {lb >= 0 && photos[lb] && (
         <div className="tv-lb" onClick={() => setLb(-1)} role="dialog" aria-label="Photo viewer">
           <button className="tv-x" aria-label="Close"><i className="fa-solid fa-xmark" /></button>
+          <button className="tv-dl" onClick={(e) => { e.stopPropagation(); savePhoto(photos[lb].src, `khanhuet-${trip.id}-${lb + 1}`) }} aria-label="Download photo" title="Download"><i className="fa-solid fa-download" /><span>Download</span></button>
           <button className="tv-ar l" onClick={(e) => { e.stopPropagation(); setLb((lb - 1 + photos.length) % photos.length) }} aria-label="Previous"><i className="fa-solid fa-chevron-left" /></button>
           <figure onClick={(e) => e.stopPropagation()}>
             <img src={photos[lb].src} alt={photos[lb].note || trip.name} />
@@ -125,4 +126,27 @@ export default function TravelApp({ trips, initial = null }) {
       )}
     </div>
   )
+}
+
+// Save a photo to the visitor's device. Vercel Blob serves it as a download with ?download=1;
+// other hosts go through fetch -> blob so the browser saves instead of opening it.
+async function savePhoto(src, name) {
+  const ext = (src.split('?')[0].match(/\.(webp|jpe?g|png|avif)$/i) || [, 'webp'])[1]
+  const file = `${name}.${ext}`
+  try {
+    if (/\.blob\.vercel-storage\.com\//.test(src)) {
+      const a = document.createElement('a')
+      a.href = src + (src.includes('?') ? '&' : '?') + 'download=1'
+      a.download = file
+      document.body.appendChild(a); a.click(); a.remove()
+      return
+    }
+    const r = await fetch(src, { mode: 'cors' })
+    const url = URL.createObjectURL(await r.blob())
+    const a = document.createElement('a'); a.href = url; a.download = file
+    document.body.appendChild(a); a.click(); a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 4000)
+  } catch {
+    window.open(src, '_blank', 'noopener')
+  }
 }
