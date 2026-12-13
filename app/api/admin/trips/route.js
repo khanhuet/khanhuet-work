@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { getDb } from '@/lib/db'
+import { r2Delete } from '@/lib/r2'
 import { slugify } from '@/lib/sanitize'
 import { placeByKey } from '@/content/places'
 
@@ -56,7 +57,9 @@ export async function PATCH(req) {
 export async function DELETE(req) {
   const db = await getDb(); if (!db) return noDb()
   const id = Number(new URL(req.url).searchParams.get('id'))
+  const files = await db`SELECT url, orig FROM trip_photos WHERE trip_id = ${id}`
   await db`DELETE FROM trips WHERE id = ${id}`
+  await Promise.all(files.flatMap((f) => [r2Delete(f.url), r2Delete(f.orig)]))
   refresh()
   return NextResponse.json({ ok: true })
 }

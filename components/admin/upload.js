@@ -50,7 +50,7 @@ export async function photoDate(file) {
   return d.toISOString().slice(0, 10)
 }
 
-// Travel photo: keep the whole frame, long edge 2000px, WebP. Returns { url, w, h, taken }
+// Travel photo: web copy (long edge 2000px, WebP) + the original file. Returns { url, orig, w, h, taken }
 export async function uploadPhoto(file) {
   const taken = await photoDate(file)
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null)
@@ -59,10 +59,19 @@ export async function uploadPhoto(file) {
   const w = Math.round(img.width * k), h = Math.round(img.height * k)
   const c = document.createElement('canvas'); c.width = w; c.height = h
   c.getContext('2d').drawImage(img, 0, 0, w, h)
-  const blob = await new Promise((r) => c.toBlob(r, 'image/webp', 0.8))
+  const blob = await new Promise((r) => c.toBlob(r, 'image/webp', 0.85))
+  // Cloudflare R2: web copy + untouched original (for the Download button)
+  const s = await fetch('/api/admin/r2-sign', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ origType: file.type || 'image/jpeg' }) })
+  if (s.ok) {
+    const k = await s.json()
+    const put = async (to, body, type) => { const r = await fetch(to, { method: 'PUT', headers: { 'Content-Type': type }, body }); if (!r.ok) throw new Error('R2 upload failed (' + r.status + ')') }
+    await Promise.all([put(k.web.put, blob, 'image/webp'), put(k.orig.put, file, k.orig.type)])
+    return { url: k.web.url, orig: k.orig.url, w, h, taken }
+  }
+  // Fallback: Vercel Blob (web copy only)
   const fd = new FormData(); fd.append('file', new File([blob], 'photo.webp', { type: 'image/webp' }))
   const r = await fetch('/api/admin/upload', { method: 'POST', body: fd })
   const j = await r.json()
   if (!r.ok) throw new Error(j.error || 'Upload failed')
-  return { url: j.url, w, h, taken }
+  return { url: j.url, orig: '', w, h, taken }
 }

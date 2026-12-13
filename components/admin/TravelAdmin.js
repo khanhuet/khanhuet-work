@@ -40,10 +40,10 @@ export default function TravelAdmin({ initial, run, busy }) {
       try {
         const up = await uploadPhoto(f)
         const row = await json('/api/admin/trip-photos', 'POST', { trip_id: t.dbId, ...up })
-        const p = { id: row.id, src: row.url, date: up.taken, note: '' }
+        const p = { id: row.id, src: row.url, orig: row.orig || '', date: up.taken, note: '' }
         setTrips((x) => x.map((y) => (y.dbId === t.dbId ? { ...y, photos: [...y.photos, p] } : y)))
         done++
-      } catch { fail++ }
+      } catch (e) { fail++; console.error(e) }
     }
     setProg(fail ? `${done} added, ${fail} failed` : `${done} photos added`)
     setTimeout(() => setProg(''), 4000)
