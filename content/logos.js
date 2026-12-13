@@ -27,6 +27,11 @@ const dogscreener = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 10
 export const logos = { zerobots, alpha: alphaSvg(), dogstarter, dogscreener }
 
 export const brandSvgs = {
+  nextjs: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1a11 11 0 1 0 6.1 20.2L8.6 8.9V17H7V7h1.6l10.7 13.6A11 11 0 0 0 12 1zm4.4 6h1.5v8.3l-1.5-1.9V7z"/></svg>',
+  vercel: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 23 21.5H1z"/></svg>',
+  claude: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5l1.6 7.2 6.3-3.9-3.9 6.3 7.2 1.6-7.2 1.6 3.9 6.3-6.3-3.9L12 22.5l-1.6-7.2-6.3 3.9 3.9-6.3L.8 11.3 8 9.7 4.1 3.4l6.3 3.9z"/></svg>',
+  solidity: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 1 12 7.2H5L8.5 1zM12 7.2l3.5 6.1L19 7.2 15.5 1zM5 7.2l3.5 6.1H15.5L12 7.2zM8.5 23 12 16.8h7L15.5 23zM12 16.8 8.5 10.7 5 16.8 8.5 23zM19 16.8l-3.5-6.1H8.5l3.5 6.1z" opacity=".9"/></svg>',
+  doge: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm-.6 4.8c4 0 6.4 2.5 6.4 6.2s-2.4 6.2-6.4 6.2H7.6v-5.3H6v-1.8h1.6V5.8zm.1 2.2h-1.3v3.1h2.6v1.8h-2.6v3.1h1.3c2.6 0 3.8-1.6 3.8-4s-1.2-4-3.8-4z"/></svg>',
   binance: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 3-3 3-3-3 3-3zm-6 6l3 3-3 3-3-3 3-3zm12 0l3 3-3 3-3-3 3-3zm-6 6l3 3-3 3-3-3 3-3zm0-5.2L14.2 11 12 13.2 9.8 11 12 8.8z"/></svg>',
   zalo: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 5.9 2 10.7c0 2.7 1.4 5.1 3.6 6.7-.1 1.2-.6 2.6-1.6 3.6 2 0 3.7-.8 4.8-1.6 1 .3 2.1.4 3.2.4 5.5 0 10-3.9 10-8.7S17.5 2 12 2zm-4.6 11.4H5.2l2.2-3H5.4v-1h3.3l-2.2 3h2v1zm3.6 0h-1v-.4c-.3.3-.7.5-1.1.5-.9 0-1.6-.8-1.6-1.7s.7-1.7 1.6-1.7c.4 0 .8.2 1.1.5V10h1v3.4zm1.6 0h-1V8.8h1v4.6zm2.4.1c-.9 0-1.7-.8-1.7-1.8s.8-1.7 1.7-1.7 1.7.8 1.7 1.7-.8 1.8-1.7 1.8zm-5-2.6c-.5 0-.8.4-.8.8s.3.8.8.8.8-.4.8-.8-.4-.8-.8-.8zm5 0c-.5 0-.8.4-.8.8s.3.8.8.8.8-.4.8-.8-.4-.8-.8-.8z"/></svg>',
 }

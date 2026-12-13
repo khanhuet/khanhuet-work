@@ -14,7 +14,7 @@ export default function LoginForm() {
   }
   return (
     <form className="card login" onSubmit={submit}>
-      <span className="brand" style={{ fontSize: 18 }}>KHANHUET<i /></span>
+      <span className="brand" style={{ fontSize: 18 }}>KHANHUET</span>
       <h1>Admin sign in</h1>
       <p style={{ color: 'var(--mute)', margin: 0 }}>Only Khanh can write posts here.</p>
       <label className="lbl">Password<input name="password" type="password" required autoComplete="current-password" style={{ marginTop: 6 }} /></label>

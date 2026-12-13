@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react'
 import { site } from '@/content/site'
 
-export function PhotoSlider() {
+export function PhotoSlider({ photos = site.portraits }) {
   const [i, setI] = useState(0)
-  const n = site.portraits.length
+  const n = photos.length
   useEffect(() => {
     if (n < 2) return
     const t = setInterval(() => setI((v) => (v + 1) % n), 5000)
@@ -12,12 +12,12 @@ export function PhotoSlider() {
   }, [n])
   return (
     <div className="ava">
-      {site.portraits.map((src, k) => (
+      {photos.map((src, k) => (
         <img key={src} src={src} alt={k === 0 ? `${site.name} portrait` : ''} className={k === i ? 'on' : ''} loading={k ? 'lazy' : 'eager'} fetchPriority={k ? 'low' : 'high'} />
       ))}
       <div className="tag">
         <span><b>{site.name}</b><br />{site.handle}</span>
-        {n > 1 && <span className="bars">{site.portraits.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</span>}
+        {n > 1 && <span className="bars">{photos.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</span>}
       </div>
     </div>
   )

@@ -4,8 +4,25 @@ import { uploadImage } from './upload'
 
 const d = (s) => new Date(s).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-export default function AdminDashboard({ posts, xposts: initX, messages, subs, dbReady, blobReady }) {
-  const [tab, setTab] = useState('blog')
+export default function AdminDashboard({ posts, xposts: initX, messages, subs, photos: initP, defaultPhotos, dbReady, blobReady }) {
+  const [tab, setTab] = useState('photos')
+  const [photos, setPhotos] = useState(initP)
+  const photoReq = async (method, body, q = '') => {
+    setBusy(true); setErr('')
+    const r = await fetch('/api/admin/photos' + q, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+    const j = await r.json()
+    if (r.ok) setPhotos(j); else setErr(j.error)
+    setBusy(false)
+  }
+  const addPhoto = async (file) => {
+    try { setBusy(true); const url = await uploadImage(file, { ratio: 4 / 5, maxW: 1000 }); await photoReq('POST', { url }) } catch (e) { setErr(e.message); setBusy(false) }
+  }
+  const movePhoto = (i, d) => {
+    const ids = photos.map((p) => p.id); const j = i + d
+    if (j < 0 || j >= ids.length) return
+    ;[ids[i], ids[j]] = [ids[j], ids[i]]
+    photoReq('PATCH', { order: ids })
+  }
   const [xposts, setX] = useState(initX)
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
@@ -35,7 +52,7 @@ export default function AdminDashboard({ posts, xposts: initX, messages, subs, d
   return (
     <>
       <div className="adm-top">
-        <div><span className="brand" style={{ fontSize: 18 }}>KHANHUET<i /></span><h1 style={{ fontSize: 40, marginTop: 10 }}>Admin</h1></div>
+        <div><span className="brand" style={{ fontSize: 18 }}>KHANHUET</span><h1 style={{ fontSize: 40, marginTop: 10 }}>Admin</h1></div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <a className="btn" href="/" target="_blank">View site</a>
           <a className="btn pri" href="/admin/blog/new"><i className="fa-solid fa-plus" /> New post</a>
@@ -45,10 +62,38 @@ export default function AdminDashboard({ posts, xposts: initX, messages, subs, d
       {!dbReady && <p className="err">Database is not connected yet. Add DATABASE_URL in Vercel (see README).</p>}
       {!blobReady && <p className="err">Image uploads are off. Connect Vercel Blob (see README).</p>}
       <div className="tabs" role="tablist">
-        {[['blog', `Blog posts (${posts.length})`], ['x', `X posts (${xposts.length})`], ['inbox', `Messages (${messages.length})`], ['subs', `Subscribers (${subs.length})`]].map(([k, l]) => (
+        {[['photos', `Home photos (${photos.length}/5)`], ['blog', `Blog posts (${posts.length})`], ['x', `X posts (${xposts.length})`], ['inbox', `Messages (${messages.length})`], ['subs', `Subscribers (${subs.length})`]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
+
+      {tab === 'photos' && (
+        <div className="card" style={{ padding: 20 }}>
+          <b>Home page photos</b>
+          <p className="note" style={{ margin: '4px 0 16px' }}>Up to 5 photos. They change every 5 seconds in this order. Photos are cropped to 4:5 automatically.{photos.length === 0 && ' Until you add one here, the site shows the built-in photos below.'}</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 12 }}>
+            {(photos.length ? photos : defaultPhotos.map((url, i) => ({ id: 'd' + i, url, builtin: true }))).map((p, i) => (
+              <div key={p.id} style={{ display: 'grid', gap: 6 }}>
+                <img src={p.url} alt={`Photo ${i + 1}`} style={{ width: '100%', aspectRatio: '4/5', objectFit: 'cover', borderRadius: 12, border: '1px solid var(--line)', opacity: p.builtin ? 0.6 : 1 }} />
+                {p.builtin ? <small className="upd">built-in #{i + 1}</small> : (
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <button className="hbtn" onClick={() => movePhoto(i, -1)} disabled={busy || i === 0} aria-label="Move left"><i className="fa-solid fa-arrow-left" /></button>
+                    <button className="hbtn" onClick={() => movePhoto(i, 1)} disabled={busy || i === photos.length - 1} aria-label="Move right"><i className="fa-solid fa-arrow-right" /></button>
+                    <button className="hbtn" style={{ marginLeft: 'auto', color: 'var(--coral)' }} onClick={() => confirm('Remove this photo?') && photoReq('DELETE', null, '?id=' + p.id)} disabled={busy} aria-label="Delete"><i className="fa-solid fa-trash" /></button>
+                  </div>
+                )}
+              </div>
+            ))}
+            {photos.length < 5 && (
+              <label className="drop" style={{ aspectRatio: '4/5' }}>
+                <input type="file" accept="image/*" onChange={(e) => { e.target.files[0] && addPhoto(e.target.files[0]); e.target.value = '' }} aria-label="Add photo" />
+                <span><i className="fa-solid fa-plus" style={{ fontSize: 22, display: 'block', marginBottom: 6 }} />{busy ? 'Uploading…' : 'Add photo'}</span>
+              </label>
+            )}
+          </div>
+          {err && <p className="err">{err}</p>}
+        </div>
+      )}
 
       {tab === 'blog' && (
         <div className="rows">

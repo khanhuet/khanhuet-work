@@ -72,7 +72,7 @@ export default function Header() {
     <>
       <header className="top">
         <div className="wrap">
-          <a className="brand" href="/" aria-label="KHANHUET home">KHANHUET<i /></a>
+          <a className="brand" href="/" aria-label="KHANHUET home">KHANHUET</a>
           <nav aria-label="Main">
             {NAV.map(([n, h]) => <a key={n} href={h}>{n}</a>)}
             <button className="nl" onClick={download}>Download App</button>

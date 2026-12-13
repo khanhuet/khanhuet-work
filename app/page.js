@@ -11,14 +11,16 @@ import { projectStatus, githubCalendar, latestVideo } from '@/lib/live'
 export const revalidate = 300
 
 export default async function Home() {
-  const [statuses, gh, video, xposts, gms, qr] = await Promise.all([
+  const [statuses, gh, video, xposts, gms, qr, heroRows] = await Promise.all([
     Promise.all(projects.map((p) => projectStatus(p.url))),
     githubCalendar(site.githubUser),
     latestVideo(),
     safeQuery((db) => db`SELECT * FROM x_posts ORDER BY id DESC LIMIT 4`),
     safeQuery((db) => db`SELECT id, address, message, created_at FROM gm ORDER BY id DESC LIMIT 30`),
     QRCode.toString(site.url, { type: 'svg', margin: 0, color: { dark: '#0A0C0F', light: '#FFFFFF' } }),
+    safeQuery((db) => db`SELECT url FROM hero_photos ORDER BY position, id LIMIT 5`),
   ])
+  const photos = heroRows.length ? heroRows.map((r) => r.url) : site.portraits
   const xs = xposts.length ? xposts : featuredXPosts.map((x, i) => ({ ...x, id: 'f' + i }))
   const maxGh = gh ? Math.max(1, ...gh.weeks.flat()) : 1
   const ghColor = (v) => (v === 0 ? '#161B22' : v / maxGh > 0.66 ? 'var(--lime)' : v / maxGh > 0.33 ? 'color-mix(in srgb,var(--lime) 60%,#161B22)' : 'color-mix(in srgb,var(--lime) 30%,#161B22)')
@@ -42,10 +44,13 @@ export default async function Home() {
             <span><i className="fa-solid fa-graduation-cap" /> {site.school}</span>
           </div>
         </div>
-        <div className="rv"><PhotoSlider /></div>
+        <div className="rv"><PhotoSlider photos={photos} /></div>
       </section>
       <div className="wrap">
-        <div className="bw"><span className="lbl" style={{ marginRight: 6 }}>Built with</span>{site.builtWith.map((t) => <span key={t} className="chip">{t}</span>)}</div>
+        <div className="bw rv">
+          <span className="bw-t">Built with</span>
+          <div className="bw-g">{site.builtWith.map(([t, ic]) => <div key={t} className="bw-i"><Icon icon={ic} className="bw-ic" /><span>{t}</span></div>)}</div>
+        </div>
       </div>
 
       {/* LIVE STATS */}
@@ -107,7 +112,7 @@ export default async function Home() {
             ))}
           </div>
         ) : (
-          <a className="card xp rv" href="https://x.com/0xKevin42069" target="_blank" rel="noopener" style={{ maxWidth: 560 }}>
+          <a className="card xp rv" href="https://x.com/0xKevin42069" target="_blank" rel="noopener" >
             <div className="h"><img src={site.portraits[0]} alt="" /><div><b>Khanh</b><small>{site.handle}</small></div><i className="fa-brands fa-x-twitter" /></div>
             <p>Follow me on X for daily build updates.</p>
             <div className="f"><span>x.com</span><span>Open X <i className="fa-solid fa-arrow-up-right-from-square" /></span></div>
@@ -119,7 +124,7 @@ export default async function Home() {
             <div className="t"><span className="lbl">Latest video · {video.published}</span><b>{video.title}</b><span style={{ color: 'var(--mute)' }}>@khanhuet97</span></div>
           </a>
         ) : (
-          <a className="card row rv" href="https://www.youtube.com/@khanhuet97" target="_blank" rel="noopener" style={{ marginTop: 16, textDecoration: 'none', maxWidth: 560 }}>
+          <a className="card row rv" href="https://www.youtube.com/@khanhuet97" target="_blank" rel="noopener" style={{ marginTop: 16, textDecoration: 'none' }}>
             <i className="fa-brands fa-youtube" style={{ fontSize: 34, color: '#FF3B3B' }} /><div className="grow"><b>Watch my videos on YouTube</b><br /><small className="upd">@khanhuet97</small></div><i className="fa-solid fa-arrow-up-right-from-square" />
           </a>
         )}

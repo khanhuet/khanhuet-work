@@ -20,7 +20,7 @@ export const site = {
 
   // Hero photos: put files in /public/portraits and list them here.
   // They change every 5 seconds.
-  portraits: ['/portraits/1.webp'],
+  portraits: ['/portraits/1.webp', '/portraits/2.webp'],
 
   typing: [
     'whoami → Khanh, Web3 builder from Vietnam',
@@ -55,7 +55,11 @@ export const site = {
     ],
   },
 
-  builtWith: ['Next.js', 'Node.js', 'Vercel', 'Claude', 'Solidity', 'BNB Chain', 'DogeOS', 'Telegram bots'],
+  // icon: Font Awesome class or svg:<name> from content/logos.js brandSvgs
+  builtWith: [
+    ['Next.js', 'svg:nextjs'], ['Node.js', 'fa-brands fa-node-js'], ['Vercel', 'svg:vercel'], ['Claude', 'svg:claude'],
+    ['Solidity', 'svg:solidity'], ['BNB Chain', 'svg:binance'], ['DogeOS', 'svg:doge'], ['Telegram bots', 'fa-brands fa-telegram'],
+  ],
 
   githubUser: 'khanhuet',
 }
