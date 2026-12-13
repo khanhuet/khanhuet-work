@@ -1,6 +1,7 @@
 import '@fortawesome/fontawesome-free/css/all.min.css'
 import './globals.css'
 import Header from '@/components/Header'
+import TabBar from '@/components/TabBar'
 import Effects from '@/components/Effects'
 import AskAI from '@/components/AskAI'
 import { TetButton } from '@/components/Widgets'
@@ -17,7 +18,7 @@ export const metadata = {
   appleWebApp: { capable: true, title: 'KHANHUET', statusBarStyle: 'black-translucent' },
 }
 
-export const viewport = { themeColor: '#0A0C0F', width: 'device-width', initialScale: 1 }
+export const viewport = { themeColor: '#0A0C0F', width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
 // Structured data so Google understands who this site is about.
 const personLd = {
@@ -55,6 +56,7 @@ export default function RootLayout({ children }) {
           </div>
         </footer>
         <AskAI />
+        <TabBar />
       </body>
     </html>
   )
