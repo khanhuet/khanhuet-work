@@ -1,0 +1,23 @@
+name: import-site
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack website code from the release zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ github.event.release.tag_name }}" -p "*.zip" -D /tmp/rel
+          unzip -q /tmp/rel/*.zip -d /tmp/site
+          cp -a /tmp/site/khanhuet-site/. .
+          git config user.name "khanhuet"
+          git config user.email "khanhuet.work@gmail.com"
+          git add -A
+          git commit -m "Add khanhuet.work website (Next.js)"
+          git push
