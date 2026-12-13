@@ -15,7 +15,7 @@ export default function Footer() {
       <div className="wrap">
         <div className="ft-top">
           <div className="ft-brand">
-            <a className="brand" href="/">KHANHUET</a>
+            <div className="ft-logo"><a className="brand" href="/">KHANHUET</a><ThemePicker variant="ficon" /></div>
             <p>Web3 builder from Hanoi, Vietnam. Building on BNB Chain and DogeOS with AI as my co-pilot.</p>
             <div className="ft-soc">{SOC.map(([ic, n, u]) => <a key={n} href={u} aria-label={n} title={n} target={u.startsWith('/') ? undefined : '_blank'} rel="noopener"><i className={ic} /></a>)}</div>
           </div>
@@ -26,7 +26,6 @@ export default function Footer() {
         </div>
         <div className="ft-bot">
           <span>© {new Date().getFullYear()} {site.displayName} · KHANHUET</span>
-          <ThemePicker />
           <span className="ft-hint">Ctrl K to search · ↑↑↓↓←→←→BA</span>
         </div>
       </div>
