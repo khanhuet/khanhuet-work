@@ -12,7 +12,7 @@ export const metadata = {
   description: site.description,
   applicationName: 'KHANHUET',
   authors: [{ name: site.name, url: site.url }],
-  openGraph: { type: 'website', siteName: 'KHANHUET', url: site.url, title: site.title, description: site.description, images: ['/portraits/1.webp'] },
+  openGraph: { type: 'website', siteName: 'KHANHUET', url: site.url, title: site.title, description: site.description, images: ['/portraits/2.webp'] },
   twitter: { card: 'summary_large_image', creator: site.handle, title: site.title, description: site.description },
   appleWebApp: { capable: true, title: 'KHANHUET', statusBarStyle: 'black-translucent' },
 }

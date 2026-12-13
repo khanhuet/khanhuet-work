@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import { builtLogos } from '@/content/builtLogos'
 import { site, socials, projects, milestones, journey, now, trips, shortLinks, featuredXPosts } from '@/content/site'
 import { PhotoSlider, Typing, Clock } from '@/components/Hero'
 import { SocialTile, CopyButton, SaveContact, WorkForm, Newsletter, GmWall } from '@/components/Widgets'
@@ -49,7 +50,7 @@ export default async function Home() {
       <div className="wrap">
         <div className="bw rv">
           <span className="bw-t">Built with</span>
-          <div className="bw-g">{site.builtWith.map(([t, ic]) => <div key={t} className="bw-i"><Icon icon={ic} className="bw-ic" /><span>{t}</span></div>)}</div>
+          <div className="bw-g">{site.builtWith.map(([t, k, sub]) => <div key={t} className="bw-i" style={{ '--bc': builtLogos[k].color }}><span className="bw-ic" aria-hidden="true" dangerouslySetInnerHTML={{ __html: builtLogos[k].svg }} /><b>{t}</b><small>{sub}</small></div>)}</div>
         </div>
       </div>
 
@@ -91,7 +92,7 @@ export default async function Home() {
         <p className="sub rv">Follow, DM or just say hi.</p>
         <div className="soc">
           {socials.map((s) => (
-            <SocialTile key={s.name} s={s}><Icon icon={s.icon} /><span className="t">{s.name}<small>{s.handle}</small></span></SocialTile>
+            <SocialTile key={s.name} s={s}><Icon icon={s.icon} /><span className="t"><b>{s.name}</b><small>{s.handle}</small></span></SocialTile>
           ))}
         </div>
       </section>

@@ -14,13 +14,13 @@ export const site = {
   school: 'UET · VNU',
   timezone: 'Asia/Ho_Chi_Minh',
   currentlyBuilding: 'ZeroBots',
-  title: 'Khanh (KHANHUET) · Web3 builder from Vietnam',
+  title: 'khanhuet - web3 builder',
   description:
     'Nguyen Van Khanh (KHANHUET) is a Web3 builder from Hanoi building ZeroBots, Alpha Radar, DogStarter and DogScreener on BNB Chain and DogeOS.',
 
   // Hero photos: put files in /public/portraits and list them here.
   // They change every 5 seconds.
-  portraits: ['/portraits/1.webp', '/portraits/2.webp'],
+  portraits: ['/portraits/2.webp'],
 
   typing: [
     'whoami → Khanh, Web3 builder from Vietnam',
@@ -55,11 +55,8 @@ export const site = {
     ],
   },
 
-  // icon: Font Awesome class or svg:<name> from content/logos.js brandSvgs
-  builtWith: [
-    ['Next.js', 'svg:nextjs'], ['Node.js', 'fa-brands fa-node-js'], ['Vercel', 'svg:vercel'], ['Claude', 'svg:claude'],
-    ['Solidity', 'svg:solidity'], ['BNB Chain', 'svg:binance'], ['DogeOS', 'svg:doge'], ['Telegram bots', 'fa-brands fa-telegram'],
-  ],
+  // [label, logo key from content/builtLogos.js, small caption]
+  builtWith: [['Next.js','nextjs','Framework'],['Node.js','nodejs','Runtime'],['Vercel','vercel','Hosting'],['Claude','claude','AI partner'],['Solidity','solidity','Contracts'],['BNB Chain','bnb','Chain'],['DogeOS','doge','Chain'],['Telegram','telegram','Bots']],
 
   githubUser: 'khanhuet',
 }
