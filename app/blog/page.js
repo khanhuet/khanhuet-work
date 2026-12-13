@@ -11,7 +11,7 @@ function Cover({ src }) {
 }
 
 export default async function Blog() {
-  const posts = await safeQuery((db) => db`SELECT slug, title, excerpt, cover, category, html, published_at FROM posts WHERE status = 'published' ORDER BY published_at DESC LIMIT 60`)
+  const posts = await safeQuery((db) => db`SELECT slug, title, excerpt, cover, category, html, published_at FROM posts WHERE status = 'published' AND category <> 'Hackathon' ORDER BY published_at DESC LIMIT 60`)
   const [f, ...rest] = posts
   return (
     <div className="wrap">

@@ -47,9 +47,8 @@ export default function TabBar() {
   return (
     <nav className="tabbar" aria-label="App">
       {TABS.map(([id, label, icon, href]) => (
-        <a key={id} href={href} className={active === id ? 'tb-on' : ''} onClick={(e) => tap(e, id, href)} aria-current={active === id ? 'page' : undefined}>
+        <a key={id} href={href} className={active === id ? 'tb-on' : ''} onClick={(e) => tap(e, id, href)} aria-current={active === id ? 'page' : undefined} aria-label={label} title={label}>
           <span className="tb-i" aria-hidden="true" dangerouslySetInnerHTML={{ __html: tabIcons[id][active === id ? 1 : 0] }} />
-          <span className="tb-l">{label}</span>
         </a>
       ))}
     </nav>

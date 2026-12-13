@@ -3,7 +3,7 @@ import { trips } from '@/content/site'
 import { Gallery } from '@/components/Widgets'
 
 export const dynamicParams = false
-export function generateStaticParams() { return trips.length ? trips.map((t) => ({ id: t.id })) : [{ id: '_' }] }
+export function generateStaticParams() { const ok = trips.filter((t) => t.photos.length); return ok.length ? ok.map((t) => ({ id: t.id })) : [{ id: '_' }] }
 
 export async function generateMetadata({ params }) {
   const { id } = await params

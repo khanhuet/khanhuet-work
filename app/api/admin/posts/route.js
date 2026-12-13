@@ -14,17 +14,17 @@ export async function POST(req) {
   const slug = slugify(b.slug || title) || 'post-' + Date.now()
   const status = b.status === 'published' ? 'published' : 'draft'
   const html = cleanHtml(b.html)
-  const vals = { excerpt: String(b.excerpt || '').slice(0, 300), cover: String(b.cover || ''), category: String(b.category || 'Building').slice(0, 40), tags: String(b.tags || '').slice(0, 200) }
+  const vals = { excerpt: String(b.excerpt || '').slice(0, 300), cover: String(b.cover || ''), category: String(b.category || 'Building').slice(0, 40), tags: String(b.tags || '').slice(0, 200), event: String(b.event || '').slice(0, 120), result: String(b.result || '').slice(0, 30) }
   try {
     let row
     if (b.id) {
-      ;[row] = await db`UPDATE posts SET slug=${slug}, title=${title}, excerpt=${vals.excerpt}, cover=${vals.cover}, category=${vals.category}, tags=${vals.tags}, html=${html}, status=${status},
+      ;[row] = await db`UPDATE posts SET slug=${slug}, title=${title}, excerpt=${vals.excerpt}, cover=${vals.cover}, category=${vals.category}, tags=${vals.tags}, event=${vals.event}, result=${vals.result}, html=${html}, status=${status},
         updated_at=now(), published_at = CASE WHEN ${status} = 'published' AND published_at IS NULL THEN now() ELSE published_at END WHERE id=${b.id} RETURNING id, slug, status`
     } else {
-      ;[row] = await db`INSERT INTO posts (slug, title, excerpt, cover, category, tags, html, status, published_at)
-        VALUES (${slug}, ${title}, ${vals.excerpt}, ${vals.cover}, ${vals.category}, ${vals.tags}, ${html}, ${status}, ${status === 'published' ? new Date() : null}) RETURNING id, slug, status`
+      ;[row] = await db`INSERT INTO posts (slug, title, excerpt, cover, category, tags, event, result, html, status, published_at)
+        VALUES (${slug}, ${title}, ${vals.excerpt}, ${vals.cover}, ${vals.category}, ${vals.tags}, ${vals.event}, ${vals.result}, ${html}, ${status}, ${status === 'published' ? new Date() : null}) RETURNING id, slug, status`
     }
-    revalidatePath('/blog'); revalidatePath(`/blog/${row.slug}`); revalidatePath('/sitemap.xml')
+    revalidatePath('/blog'); revalidatePath(`/blog/${row.slug}`); revalidatePath('/hackathon'); revalidatePath(`/hackathon/${row.slug}`); revalidatePath('/'); revalidatePath('/sitemap.xml')
     return NextResponse.json(row)
   } catch (e) {
     const dup = /duplicate key/.test(e.message)
@@ -36,6 +36,6 @@ export async function DELETE(req) {
   const db = await getDb(); if (!db) return noDb()
   const id = Number(new URL(req.url).searchParams.get('id'))
   await db`DELETE FROM posts WHERE id = ${id}`
-  revalidatePath('/blog')
+  revalidatePath('/blog'); revalidatePath('/hackathon')
   return NextResponse.json({ ok: true })
 }

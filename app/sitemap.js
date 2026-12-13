@@ -9,6 +9,8 @@ export default async function sitemap() {
   return [
     { url: u('/'), changeFrequency: 'weekly', priority: 1 },
     { url: u('/blog'), changeFrequency: 'weekly', priority: 0.8 },
+    { url: u('/hackathon'), changeFrequency: 'weekly', priority: 0.8 },
+    { url: u('/crypto'), changeFrequency: 'weekly', priority: 0.8 },
     { url: u('/press'), priority: 0.5 },
     ...projects.map((p) => ({ url: u('/' + p.slug), priority: 0.9 })),
     ...trips.map((t) => ({ url: u('/travel/' + t.id), priority: 0.4 })),

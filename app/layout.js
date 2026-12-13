@@ -4,7 +4,7 @@ import Header from '@/components/Header'
 import TabBar from '@/components/TabBar'
 import Effects from '@/components/Effects'
 import AskAI from '@/components/AskAI'
-import { TetButton } from '@/components/Widgets'
+import Footer from '@/components/Footer'
 import { site, socials } from '@/content/site'
 
 export const metadata = {
@@ -48,13 +48,7 @@ export default function RootLayout({ children }) {
         <Effects />
         <Header />
         <main>{children}</main>
-        <footer className="ft">
-          <div className="wrap">
-            <span>© {new Date().getFullYear()} {site.name} · KHANHUET</span>
-            <TetButton />
-            <span>Ctrl K to search · Konami code ↑↑↓↓←→←→BA</span>
-          </div>
-        </footer>
+        <Footer />
         <AskAI />
         <TabBar />
       </body>

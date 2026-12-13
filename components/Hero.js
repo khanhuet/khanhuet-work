@@ -15,10 +15,10 @@ export function PhotoSlider({ photos = site.portraits }) {
       {photos.map((src, k) => (
         <img key={src} src={src} alt={k === 0 ? `${site.name} portrait` : ''} className={k === i ? 'on' : ''} loading={k ? 'lazy' : 'eager'} fetchPriority={k ? 'low' : 'high'} />
       ))}
-      <div className="tag">
-        <span><b>{site.name}</b><br />{site.handle}</span>
-        {n > 1 && <span className="bars">{photos.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</span>}
-      </div>
+      <a className="tag" href={site.xUrl || 'https://x.com/0xKevin42069'} target="_blank" rel="noopener" aria-label="Open Khanh on X">
+        <span><b>{site.displayName} <i className="fa-solid fa-circle-check" style={{ color: '#1D9BF0', fontSize: 12 }} /></b><br />{site.handle} <i className="fa-brands fa-x-twitter" style={{ fontSize: 11, marginLeft: 2 }} /></span>
+        {n > 1 ? <span className="bars">{photos.map((_, k) => <i key={k} className={k === i ? 'on' : ''} />)}</span> : <span className="tag-go">Follow <i className="fa-solid fa-arrow-up-right-from-square" /></span>}
+      </a>
     </div>
   )
 }

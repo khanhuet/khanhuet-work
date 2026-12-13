@@ -36,7 +36,7 @@ ${VN.para.concat(VN.spr).map(([x, y]) => `<circle class="isl" cx="${x}" cy="${y}
 <text class="arl" x="${scx}" y="${scy - sry}" data-dy="-4" text-anchor="middle" data-fs="10" style="font-weight:400">(Vietnam)</text>
 <g class="pin"><circle cx="${hx}" cy="${hy}" data-r="5" fill="#F2F4F7"/><text x="${hx}" y="${hy}" data-dx="-10" data-dy="4" data-fs="13" text-anchor="end" style="font-weight:600">Hanoi · home</text></g>
 <g><circle cx="${cx0}" cy="${cy0}" data-r="3" fill="#7C8592"/><text x="${cx0}" y="${cy0}" data-dx="-8" data-dy="4" data-fs="11" text-anchor="end" style="fill:#7C8592">Ho Chi Minh City</text></g>
-${trips.map((t) => { const [x, y] = pt(t); const l = t.labelLeft; return `<g class="pin" data-id="${esc(t.id)}"><circle class="pr" cx="${x}" cy="${y}" data-r="5" fill="var(--lime)"/><circle cx="${x}" cy="${y}" data-r="5" fill="var(--lime)"/><text x="${x}" y="${y}" data-dx="${l ? -10 : 10}" data-dy="4" data-fs="13" text-anchor="${l ? 'end' : 'start'}">${esc(t.name)}</text></g>` }).join('')}
+${trips.map((t) => { const [x, y] = pt(t); const l = t.labelLeft; const on = t.photos?.length > 0; return `<g class="pin${on ? '' : ' later'}"${on ? ` data-id="${esc(t.id)}"` : ''}>${on ? `<circle class="pr" cx="${x}" cy="${y}" data-r="5" fill="var(--lime)"/>` : ''}<circle cx="${x}" cy="${y}" data-r="5" fill="${on ? 'var(--lime)' : '#5B6573'}"/><text x="${x}" y="${y}" data-dx="${l ? -10 : 10}" data-dy="4" data-fs="13" text-anchor="${l ? 'end' : 'start'}">${esc(t.name)}</text></g>` }).join('')}
 </g>`
     let vb = { x: 0, y: 0, w: VW, h: VH }, home = null
     const W = () => svg.getBoundingClientRect().width

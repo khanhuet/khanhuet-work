@@ -33,7 +33,7 @@ export default async function ProjectPage({ params }) {
         <div className="rv">
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
             <Logo name={p.logo} /><span className={'st ' + p.status}>{p.statusLabel}</span><span className="chip">{p.chain}</span>
-            <span className={'on ' + status} style={{ margin: 0 }}><i />{status}</span>
+            <span className={'pst ' + status} style={{ margin: 0 }}><i />{status}</span>
           </div>
           <h1>{p.name}</h1>
           <p className="tagl">{p.tagline}</p>

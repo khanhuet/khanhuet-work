@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { safeQuery } from '@/lib/db'
 import { cleanHtml, headings, withHeadingIds, readingTime } from '@/lib/sanitize'
 import { site } from '@/content/site'
@@ -21,6 +21,7 @@ export default async function Post({ params }) {
   const { slug } = await params
   const p = await getPost(slug)
   if (!p) notFound()
+  if (p.category === 'Hackathon') redirect(`/hackathon/${p.slug}`)
   const html = withHeadingIds(cleanHtml(p.html))
   const toc = headings(html)
   const date = new Date(p.published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })

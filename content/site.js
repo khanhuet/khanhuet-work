@@ -7,6 +7,7 @@
 export const site = {
   url: 'https://khanhuet.work',
   name: 'Nguyen Van Khanh',
+  displayName: 'Khanh Nguyen',
   brand: 'KHANHUET',
   handle: '@0xKevin42069',
   email: 'khanhuet.work@gmail.com',
@@ -43,15 +44,14 @@ export const site = {
     { n: 3, label: 'Telegram bots running' },
   ],
 
-  // Live numbers from the projects. Update by hand, or give a JSON url in
-  // `source` (+ `path`, e.g. "humans") and the site reads it every 5 minutes.
+  // Live numbers. `key` is filled automatically from the project websites
+  // (lib/live.js, refreshed every minute). `n` is the fallback if a site is down.
   liveStats: {
-    asOf: 'Dec 12, 2026',
     items: [
-      { n: 69, label: 'real humans on ZeroBots', from: 'zerobots.network' },
-      { n: 44, label: 'daily check-ins on mainnet', from: 'zerobots.network' },
-      { n: 256, label: 'tokens tracked on DogScreener', from: 'dogscreener.org' },
-      { n: 20, label: 'criteria scoring Binance Alpha', from: 'Alpha Radar' },
+      { key: 'humans', n: 71, label: 'real humans on ZeroBots', from: 'zerobots.network', url: 'https://zerobots.network/humans' },
+      { key: 'checkins', n: 51, label: 'check-ins on mainnet', from: 'zerobots.network', url: 'https://zerobots.network' },
+      { key: 'pairs', n: 493, label: 'pairs tracked on DogScreener', from: 'dogscreener.org', url: 'https://dogscreener.org' },
+      { key: 'dexes', n: 4, label: 'DogeOS DEXes indexed', from: 'dogscreener.org', url: 'https://dogscreener.org' },
     ],
   },
 
@@ -184,14 +184,15 @@ export const milestones = [
   ['fa-solid fa-dog', 'DogStarter testnet', 'Fair-launch memecoin launchpad on DogeOS Chikyu.', '2026'],
 ]
 
-// photo: put a file in /public/journey and write its path, e.g. '/journey/2016.webp'
+// photos: up to 2 images per step. Put files in /public/journey and list them,
+// e.g. photos: ['/journey/2016-a.webp', '/journey/2016-b.webp']. Empty = placeholder.
 export const journey = [
-  { year: '2016', title: 'Freshman at UET – VNU', text: 'Started university in Hanoi. Learned to think like an engineer.', photo: null },
-  { year: 'Late 2017', title: 'Found crypto', text: 'Discovered crypto during the MLM-coin craze. Lesson one: learn to tell hype from real value.', photo: null },
-  { year: '2017 – 2020', title: 'Watching & airdrops', text: 'Followed the market every day and farmed airdrops alongside my studies.', photo: null },
-  { year: '2020 – 2022', title: 'Deep into DeFi', text: 'Went all-in on DeFi summer and beyond: farms, pools, protocols.', photo: null },
-  { year: '2022 – 2025', title: 'The trading years', text: 'Traded crypto full-time with some small wins. Biggest lesson: I skipped memes, and that was a mistake.', photo: null },
-  { year: '2026', title: 'Builder era', text: 'Market conditions changed, so I started building: DogStarter, DogScreener, ZeroBots and Alpha Radar.', photo: null },
+  { year: '2016', title: 'Freshman at UET – VNU', text: 'Started university in Hanoi. Learned to think like an engineer.', photos: [], icon: 'fa-solid fa-graduation-cap' },
+  { year: 'Late 2017', title: 'Found crypto', text: 'Discovered crypto during the MLM-coin craze. Lesson one: learn to tell hype from real value.', photos: [], icon: 'fa-brands fa-bitcoin' },
+  { year: '2017 – 2020', title: 'Watching & airdrops', text: 'Followed the market every day and farmed airdrops alongside my studies.', photos: [], icon: 'fa-solid fa-parachute-box' },
+  { year: '2020 – 2022', title: 'Deep into DeFi', text: 'Went all-in on DeFi summer and beyond: farms, pools, protocols.', photos: [], icon: 'fa-solid fa-water' },
+  { year: '2022 – 2025', title: 'The trading years', text: 'Traded crypto full-time with some small wins. Biggest lesson: I skipped memes, and that was a mistake.', photos: [], icon: 'fa-solid fa-chart-line' },
+  { year: '2026', title: 'Builder era', text: 'Market conditions changed, so I started building: DogStarter, DogScreener, ZeroBots and Alpha Radar.', photos: [], icon: 'fa-solid fa-hammer' },
 ]
 
 export const now = {
@@ -203,10 +204,21 @@ export const now = {
   ],
 }
 
-// Travel: add trips when photos are ready. place = key in content/vn.json "pts"
-// (hanoi, halong, sapa, danang, hoian, dalat, phuquoc, hcm) or lng/lat.
-// photos: ['https://…/1.webp', …]
-export const trips = []
+// Travel albums. Each place gets about 20 photos. Until photos are added the
+// album shows "Coming soon" and its pin on the map is grey.
+// To add photos: put the image links in `photos`, e.g.
+//   photos: ['https://…/halong-1.webp', 'https://…/halong-2.webp', …]
+// place = key in content/vn.json "pts" (hanoi, halong, sapa, danang, hoian,
+// dalat, phuquoc, hcm), or give lng/lat for somewhere else.
+// cover = two colours for the album card before photos exist.
+export const trips = [
+  { id: 'ha-long', name: 'Ha Long Bay', year: '2024', place: 'halong', cover: '#1F6F78,#0E2E36', photos: [] },
+  { id: 'sapa', name: 'Sa Pa', year: '2023', place: 'sapa', cover: '#3E6B3A,#14240F', photos: [], labelLeft: true },
+  { id: 'da-nang', name: 'Da Nang', year: '2024', place: 'danang', cover: '#2C5D8F,#0F1F33', photos: [] },
+  { id: 'hoi-an', name: 'Hoi An', year: '2024', place: 'hoian', cover: '#B5852B,#3A2810', photos: [], labelLeft: true },
+  { id: 'da-lat', name: 'Da Lat', year: '2025', place: 'dalat', cover: '#5E4B8B,#1D1730', photos: [] },
+  { id: 'phu-quoc', name: 'Phu Quoc', year: '2025', place: 'phuquoc', cover: '#C2564A,#3A1612', photos: [], labelLeft: true },
+]
 
 // Tết mode turns on automatically between these dates (YYYY-MM-DD).
 export const tet = { from: '2027-01-30', to: '2027-02-13' }

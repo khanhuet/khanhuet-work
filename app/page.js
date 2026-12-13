@@ -7,12 +7,18 @@ import VnMap from '@/components/VnMap'
 import Icon from '@/components/Icon'
 import Logo from '@/components/Logo'
 import { safeQuery } from '@/lib/db'
-import { projectStatus, githubCalendar, latestVideo } from '@/lib/live'
+import { projectStatus, githubCalendar, latestVideo, liveNumbers } from '@/lib/live'
+import LiveStats from '@/components/LiveStats'
+import HackCard, { HackSlot } from '@/components/HackCard'
+import { allHackathons } from '@/lib/hackathons'
+import { HACKATHON_SLOTS } from '@/content/hackathons'
 
-export const revalidate = 300
+export const revalidate = 60
+
+const SL_ICON = { x: 'fa-brands fa-x-twitter', tg: 'fa-brands fa-telegram', gh: 'fa-brands fa-github', yt: 'fa-brands fa-youtube', in: 'fa-brands fa-linkedin-in', zalo: 'fa-solid fa-comment-dots', binance: 'fa-solid fa-coins' }
 
 export default async function Home() {
-  const [statuses, gh, video, xposts, gms, qr, heroRows] = await Promise.all([
+  const [statuses, gh, video, xposts, gms, qr, heroRows, live, hacks] = await Promise.all([
     Promise.all(projects.map((p) => projectStatus(p.url))),
     githubCalendar(site.githubUser),
     latestVideo(),
@@ -20,6 +26,8 @@ export default async function Home() {
     safeQuery((db) => db`SELECT id, address, message, created_at FROM gm ORDER BY id DESC LIMIT 30`),
     QRCode.toString(site.url, { type: 'svg', margin: 0, color: { dark: '#0A0C0F', light: '#FFFFFF' } }),
     safeQuery((db) => db`SELECT url FROM hero_photos ORDER BY position, id LIMIT 5`),
+    liveNumbers(),
+    allHackathons(),
   ])
   const photos = heroRows.length ? heroRows.map((r) => r.url) : site.portraits
   const xs = xposts.length ? xposts : featuredXPosts.map((x, i) => ({ ...x, id: 'f' + i }))
@@ -56,12 +64,7 @@ export default async function Home() {
 
       {/* LIVE STATS */}
       <section className="wrap" style={{ paddingTop: 56 }}>
-        <div className="ls">
-          {site.liveStats.items.map((s) => (
-            <div key={s.label} className="card rv"><b className="cnt" data-n={s.n}>{s.n}</b><span>{s.label}</span><small><span className="dot" />live · {s.from}</small></div>
-          ))}
-        </div>
-        <p className="note">Numbers as of {site.liveStats.asOf}.</p>
+        <LiveStats items={site.liveStats.items} initial={live} />
       </section>
 
       {/* ABOUT */}
@@ -140,7 +143,7 @@ export default async function Home() {
             <a key={p.slug} className="card pc rv" href={'/' + p.slug} style={{ '--c': p.color }}>
               <div className="top">
                 <Logo name={p.logo} />
-                <div style={{ textAlign: 'right' }}><span className={'st ' + p.status}>{p.statusLabel}</span><div className={'on ' + statuses[i]}><i />{statuses[i]}</div></div>
+                <div style={{ textAlign: 'right' }}><span className={'st ' + p.status}>{p.statusLabel}</span><div className={'pst ' + statuses[i]}><i />{statuses[i]}</div></div>
               </div>
               <h3>{p.name}</h3><p>{p.desc}</p>
               <div className="chips">{p.chips.map((c) => <span key={c} className="chip">{c}</span>)}<span className="chip"><i className="fa-brands fa-telegram" /> @{p.bot}</span></div>
@@ -159,6 +162,18 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* HACKATHONS */}
+      <section className="wrap sec" id="hackathons">
+        <div className="sec-hd">
+          <div><h2 className="rv">Hackathons.</h2><p className="sub rv">Built under a deadline. Every entry has its own build diary.</p></div>
+          <a className="btn rv" href="/hackathon">All hackathons <i className="fa-solid fa-arrow-right" /></a>
+        </div>
+        <div className="ach hk-grid">
+          {hacks.slice(0, HACKATHON_SLOTS).map((h) => <HackCard key={h.slug} h={h} />)}
+          {Array.from({ length: Math.max(0, HACKATHON_SLOTS - hacks.length) }, (_, i) => <HackSlot key={i} />)}
+        </div>
+      </section>
+
       {/* JOURNEY */}
       <section className="wrap sec" id="journey">
         <h2 className="rv">The journey.</h2>
@@ -168,7 +183,13 @@ export default async function Home() {
           {journey.map((j, i) => (
             <div key={j.year} className={'ms' + (i === journey.length - 1 ? ' now' : '')}>
               <span className="yr">{j.year}</span>
-              <div className="card"><div><h3>{j.title}</h3><p>{j.text}</p></div>{j.photo && <img className="ph" src={j.photo} alt={j.title} loading="lazy" />}</div>
+              <div className="card">
+                <div className="ms-t"><h3>{j.title}</h3><p>{j.text}</p></div>
+                <div className={'stack n' + Math.min(2, (j.photos || []).length)}>
+                  {(j.photos || []).length ? j.photos.slice(0, 2).reverse().map((src, k) => <img key={src} className={'ph p' + k} src={src} alt={k ? '' : j.title} loading="lazy" />)
+                    : <><span className="ph p0 back" /><span className="ph p1 empty"><i className={j.icon || 'fa-solid fa-camera'} /><small>Photo coming soon</small></span></>}
+                </div>
+              </div>
             </div>
           ))}
         </div>
@@ -177,14 +198,26 @@ export default async function Home() {
       {/* TRAVEL */}
       <section className="wrap sec" id="travel">
         <h2 className="rv">Places I&apos;ve been.</h2>
-        <p className="sub rv">Scroll to zoom, drag to move.{trips.length ? ' Every green pin is a trip. Click it to open the album.' : ''}</p>
+        <p className="sub rv">Scroll to zoom, drag to move. Green pins open an album, grey pins are coming soon.</p>
         <div className="trav">
           <VnMap />
-          {trips.length ? (
-            <div className="albums rv">{trips.map((t) => <a key={t.id} className="al" href={'/travel/' + t.id}><img src={t.photos[0]} alt={t.name} loading="lazy" /><div><b>{t.name}</b><small>{t.year} · {t.photos.length} photos</small></div></a>)}</div>
-          ) : (
-            <div className="card soon rv"><i className="fa-solid fa-camera" style={{ fontSize: 28, color: 'var(--lime)' }} /><h3 style={{ fontSize: 26 }}>Travel albums coming soon.</h3><p style={{ color: 'var(--mute)', margin: 0 }}>Photos from my trips around Vietnam are on the way. Each pin on the map will open its own album.</p></div>
-          )}
+          <div className="rv">
+            <div className="albums">
+              {trips.map((t) => {
+                const has = t.photos.length > 0
+                const inner = (
+                  <>
+                    <div className="cv" style={{ '--g': `linear-gradient(135deg,${t.cover || '#1A222C,#0A0D11'})` }}>
+                      {has ? <img src={t.photos[0]} alt={t.name} loading="lazy" /> : <span className="soon-chip"><i className="fa-solid fa-clock" /> Coming soon</span>}
+                    </div>
+                    <div className="t"><b>{t.name}</b><small>{t.year} · {has ? `${t.photos.length} photos` : 'photos soon'}</small></div>
+                  </>
+                )
+                return has ? <a key={t.id} className="al" href={'/travel/' + t.id}>{inner}</a> : <div key={t.id} className="al off">{inner}</div>
+              })}
+            </div>
+            <p className="note">Each place gets its own album of about 20 photos. Albums open as soon as the photos are uploaded.</p>
+          </div>
         </div>
       </section>
 
@@ -224,7 +257,7 @@ export default async function Home() {
               <a className="btn" href="https://t.me/khanhuet" target="_blank" rel="noopener"><i className="fa-brands fa-telegram" /> Message on Telegram</a>
               <a className="btn" href={`mailto:${site.email}`}><i className="fa-regular fa-paper-plane" /> Open mail app</a>
             </div>
-            <div className="sl"><span className="lbl" style={{ width: '100%' }}>Short links</span>{shortLinks.map(([k]) => <a key={k} href={'/' + k}>khanhuet.work/<b>{k}</b></a>)}</div>
+            <div className="slw"><span className="lbl">Short links</span><div className="sl">{shortLinks.map(([k]) => <a key={k} href={'/' + k}><i className={SL_ICON[k] || 'fa-solid fa-link'} /><span className="d">khanhuet.work</span>/<b>{k}</b></a>)}</div></div>
           </div>
           <div className="qr"><div className="qrbox" dangerouslySetInnerHTML={{ __html: qr }} /><SaveContact /><small className="upd">Scan to open khanhuet.work</small></div>
         </div>

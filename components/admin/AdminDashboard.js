@@ -56,6 +56,7 @@ export default function AdminDashboard({ posts, xposts: initX, messages, subs, p
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <a className="btn" href="/" target="_blank">View site</a>
           <a className="btn pri" href="/admin/blog/new"><i className="fa-solid fa-plus" /> New post</a>
+          <a className="btn" href="/admin/blog/new?cat=hackathon"><i className="fa-solid fa-trophy" /> New hackathon post</a>
           <form action="/api/logout" method="post"><button className="btn">Sign out</button></form>
         </div>
       </div>

@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { uploadImage } from './upload'
+import { RESULTS } from '@/content/hackathons'
 
-const CATS = ['Building', 'Lessons', 'ZeroBots', 'Alpha Radar', 'DogStarter', 'DogScreener', 'DogeOS', 'Life']
+const CATS = ['Building', 'Hackathon', 'Lessons', 'ZeroBots', 'Alpha Radar', 'DogStarter', 'DogScreener', 'DogeOS', 'Life']
 const slugify = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80)
 
 export default function BlogEditor({ post }) {
@@ -114,8 +115,12 @@ export default function BlogEditor({ post }) {
           <div className="card">
             <h4>Post settings</h4>
             <label className="lbl">Category<select value={p.category} onChange={(e) => set('category', e.target.value)} style={{ marginTop: 6 }}>{CATS.map((c) => <option key={c}>{c}</option>)}</select></label>
+            {p.category === 'Hackathon' && <>
+              <label className="lbl">Hackathon name<input value={p.event || ''} onChange={(e) => set('event', e.target.value)} placeholder="Binance Wallet × BNB Chain Agent ID Hackathon" style={{ marginTop: 6 }} /></label>
+              <label className="lbl">Result<select value={p.result || 'building'} onChange={(e) => set('result', e.target.value)} style={{ marginTop: 6 }}>{Object.entries(RESULTS).map(([k, r]) => <option key={k} value={k}>{r.label}</option>)}</select></label>
+            </>}
             <label className="lbl">Tags<input value={p.tags} onChange={(e) => set('tags', e.target.value)} placeholder="ai, bnb, telegram" style={{ marginTop: 6 }} /></label>
-            <label className="lbl">URL<div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}><span className="upd">/blog/</span><input value={p.slug} onChange={(e) => { setSlugTouched(true); set('slug', slugify(e.target.value)) }} /></div></label>
+            <label className="lbl">URL<div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}><span className="upd">{p.category === 'Hackathon' ? '/hackathon/' : '/blog/'}</span><input value={p.slug} onChange={(e) => { setSlugTouched(true); set('slug', slugify(e.target.value)) }} /></div></label>
           </div>
           <div className="card"><h4>Table of contents</h4>
             <div style={{ display: 'grid', gap: 4, fontSize: 14, color: '#C9D0D9' }}>{toc.length ? toc.map((t, i) => <span key={i}>{i + 1}. {t}</span>) : <span className="upd">Add an H2 heading</span>}</div>
