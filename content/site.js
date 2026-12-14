@@ -86,7 +86,7 @@ export const shortLinks = shortLinksData
 export const projects = [
   {
     slug: 'zerobots', name: 'ZeroBots', color: '#C6FF3D', logo: 'zerobots', status: 'live', statusLabel: 'Live · Mainnet', chain: 'BNB Chain',
-    bot: 'ZeroBotsAlphaBot', url: 'https://zerobots.network',
+    bot: 'zero_bots_bot', url: 'https://zerobots.network',
     tagline: 'Zero bots. Real players. Proven on-chain.',
     desc: 'On-chain quests on BNB Chain where only Binance Agent ID holders count. One Agent ID, one player.',
     chips: ['BNB Chain', 'Agent ID', 'Quests', 'HumanScore'],
@@ -231,7 +231,7 @@ export const press = {
 export const aiFacts = `
 Khanh (Nguyen Van Khanh, brand KHANHUET, X @0xKevin42069) is a Web3 builder from Hanoi, Vietnam.
 Studied at UET – Vietnam National University (2016–2020). Found crypto in late 2017, airdrops 2017–2020, DeFi 2020–2022, trading 2022–2025, building since 2026.
-Projects: ZeroBots (live on BNB Chain mainnet; on-chain quests only for Binance Agent ID holders; HumanScore; daily check-in; zerobots.network),
+Projects: ZeroBots (live on BNB Chain mainnet; on-chain quests only for Binance Agent ID holders; HumanScore; daily check-in; zerobots.network; Telegram bot @zero_bots_bot),
 Alpha Radar (live; Binance Alpha screener ranking coins on 20 criteria, Top 6; alpha.zerobots.network; Telegram @ZeroBotsAlphaBot),
 DogStarter (testnet on DogeOS; fair-launch memecoin launchpad with bonding curve, auto-graduation to DogSwap, locked LP, creators earn 60% of trading fees; dogstarter.dog; Telegram @DogstarterBot),
 DogScreener (testnet on DogeOS; token screener with prices, charts, new pairs, smart money, rug history; dogscreener.org; Telegram @useDogSniperBot).
