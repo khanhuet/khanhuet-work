@@ -4,6 +4,7 @@ import { uploadImage } from './upload'
 import { RESULTS } from '@/content/hackathons'
 import { TOGETHER_NAMES } from '@/content/together'
 import TravelAdmin from './TravelAdmin'
+import JourneyAdmin from './JourneyAdmin'
 
 const d = (s) => (s ? new Date(s).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '')
 const json = async (url, method, body) => {
@@ -33,7 +34,7 @@ function Actions({ i, n, hidden, onMove, onHide, onDelete, children }) {
   )
 }
 
-export default function AdminDashboard({ trips = [], posts: initPosts, xposts: initX, messages, subs, photos: initP, defaultPhotos, dbReady, blobReady }) {
+export default function AdminDashboard({ trips = [], posts: initPosts, xposts: initX, messages, subs, photos: initP, defaultPhotos, dbReady, blobReady, journey = [], journeyPhotos = [] }) {
   const [tab, setTab] = useState('home')
   const [more, setMore] = useState(false)
   const [q, setQ] = useState('')
@@ -81,6 +82,7 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
     ['photos', 'fa-regular fa-image', 'Home photos', `${photos.length}/5`],
     ['x', 'fa-brands fa-x-twitter', 'Latest on X', xs.length],
     ['travel', 'fa-solid fa-earth-asia', 'Travel', trips.length],
+    ['journey', 'fa-solid fa-route', 'Journey', journeyPhotos.length],
     ['blog', 'fa-solid fa-pen-nib', 'Blog', blog.length],
     ['together', 'fa-solid fa-people-group', 'Together', together.length],
     ['hack', 'fa-solid fa-trophy', 'Hackathons', hacks.length],
@@ -223,6 +225,7 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
         )}
 
         {tab === 'travel' && <TravelAdmin initial={trips} run={run} busy={busy} />}
+        {tab === 'journey' && <JourneyAdmin steps={journey} initial={journeyPhotos} run={run} />}
 
         {tab === 'blog' && (
           <>

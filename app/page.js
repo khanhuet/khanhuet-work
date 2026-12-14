@@ -19,7 +19,7 @@ export const revalidate = 60
 const SL_ICON = { x: 'fa-brands fa-x-twitter', tg: 'fa-brands fa-telegram', gh: 'fa-brands fa-github', yt: 'fa-brands fa-youtube', in: 'fa-brands fa-linkedin-in', zalo: 'fa-solid fa-comment-dots', binance: 'fa-solid fa-coins' }
 
 export default async function Home() {
-  const [statuses, gh, video, xposts, gms, qr, heroRows, live, hacks, trips] = await Promise.all([
+  const [statuses, gh, video, xposts, gms, qr, heroRows, live, hacks, trips, jRows] = await Promise.all([
     Promise.all(projects.map((p) => projectStatus(p.url))),
     githubCalendar(site.githubUser),
     latestVideo(),
@@ -30,7 +30,10 @@ export default async function Home() {
     liveNumbers(),
     allHackathons(),
     getTrips({ photos: false }),
+    safeQuery((db) => db`SELECT step, url FROM journey_photos ORDER BY sort, id`),
   ])
+  // Journey photos added in admin win over the ones listed in content/site.js
+  const steps = journey.map((j) => { const db = jRows.filter((r) => r.step === j.year).map((r) => r.url); return db.length ? { ...j, photos: db } : j })
   const photos = heroRows.length ? heroRows.map((r) => r.url) : site.portraits
   const xs = xposts.length ? xposts : featuredXPosts.map((x, i) => ({ ...x, id: 'f' + i }))
   const maxGh = gh ? Math.max(1, ...gh.weeks.flat()) : 1
@@ -187,8 +190,8 @@ export default async function Home() {
         <p className="sub rv">Nine years in crypto, one step at a time.</p>
         <div className="tl">
           <div className="fill" />
-          {journey.map((j, i) => (
-            <div key={j.year} className={'ms' + (i === journey.length - 1 ? ' now' : '')}>
+          {steps.map((j, i) => (
+            <div key={j.year} className={'ms' + (i === steps.length - 1 ? ' now' : '')}>
               <span className="yr">{j.year}</span>
               <div className="card">
                 <div className="ms-t"><h3>{j.title}</h3><p>{j.text}</p></div>
