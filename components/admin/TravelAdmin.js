@@ -52,6 +52,7 @@ export default function TravelAdmin({ initial, run, busy }) {
   }
   const editPhoto = (t, p, change) => run(async () => { const n = { ...p, ...change }; await json('/api/admin/trip-photos', 'PATCH', { id: p.id, note: n.note, taken: n.date }); setTrips((x) => x.map((y) => (y.dbId === t.dbId ? { ...y, photos: y.photos.map((z) => (z.id === p.id ? n : z)) } : y))) })
   const coverPhoto = (t, p) => run(async () => { await json('/api/admin/trip-photos', 'PATCH', { id: p.id, cover: true }); setTrips((x) => x.map((y) => (y.dbId === t.dbId ? { ...y, photos: [p, ...y.photos.filter((z) => z.id !== p.id)] } : y))) }, 'Cover changed')
+  const movePhoto = (t, p, to) => run(async () => { await json('/api/admin/trip-photos', 'PATCH', { id: p.id, move_to: to }); setTrips((x) => x.map((y) => (y.dbId === t.dbId ? { ...y, photos: y.photos.filter((z) => z.id !== p.id) } : y.dbId === to ? { ...y, photos: [...y.photos, p] } : y))) }, 'Photo moved')
   const delPhoto = (t, p) => confirm('Delete this photo?') && run(async () => { await json('/api/admin/trip-photos?id=' + p.id, 'DELETE'); setTrips((x) => x.map((y) => (y.dbId === t.dbId ? { ...y, photos: y.photos.filter((z) => z.id !== p.id) } : y))) }, 'Photo deleted')
 
   if (trip) return (
@@ -75,7 +76,7 @@ export default function TravelAdmin({ initial, run, busy }) {
             <div className="ad-pimg"><img src={p.src} alt="" loading="lazy" />{i === 0 && <span className="ad-pill ok">Cover</span>}</div>
             <input type="date" defaultValue={p.date} onBlur={(e) => e.target.value !== p.date && editPhoto(trip, p, { date: e.target.value })} aria-label="Date taken" />
             <input defaultValue={p.note} placeholder="Note" onBlur={(e) => e.target.value !== p.note && editPhoto(trip, p, { note: e.target.value })} aria-label="Note" />
-            <div className="ad-act">{i > 0 && <button className="ad-ib" onClick={() => coverPhoto(trip, p)} title="Make cover"><i className="fa-regular fa-star" /></button>}<button className="ad-ib danger" onClick={() => delPhoto(trip, p)} title="Delete"><i className="fa-regular fa-trash-can" /></button></div>
+            <div className="ad-act">{i > 0 && <button className="ad-ib" onClick={() => coverPhoto(trip, p)} title="Make cover"><i className="fa-regular fa-star" /></button>}<label className="ad-ib ad-mv" title="Move to another album"><i className="fa-solid fa-arrow-right-arrow-left" /><select value="" onChange={(e) => e.target.value && movePhoto(trip, p, Number(e.target.value))} aria-label="Move to another album"><option value="">Move to…</option>{trips.filter((x) => x.dbId !== trip.dbId).map((x) => <option key={x.dbId} value={x.dbId}>{x.name} ({x.year})</option>)}</select></label><button className="ad-ib danger" onClick={() => delPhoto(trip, p)} title="Delete"><i className="fa-regular fa-trash-can" /></button></div>
           </div>
         ))}
       </div>

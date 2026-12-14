@@ -25,7 +25,12 @@ export async function POST(req) {
 export async function PATCH(req) {
   const db = await getDb(); if (!db) return noDb()
   const b = await req.json()
-  if (b.cover) {
+  if (b.move_to) {
+    // Move a photo to another album (it goes to the end there)
+    const to = Number(b.move_to)
+    const [{ m }] = await db`SELECT COALESCE(MAX(sort), 0) AS m FROM trip_photos WHERE trip_id = ${to}`
+    await db`UPDATE trip_photos SET trip_id = ${to}, sort = ${Number(m) + 1} WHERE id = ${b.id}`
+  } else if (b.cover) {
     const [p] = await db`SELECT trip_id FROM trip_photos WHERE id = ${b.id}`
     if (p) { await db`UPDATE trip_photos SET sort = sort + 1 WHERE trip_id = ${p.trip_id}`; await db`UPDATE trip_photos SET sort = 0 WHERE id = ${b.id}` }
   } else {
