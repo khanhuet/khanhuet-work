@@ -132,3 +132,28 @@ export async function uploadPhoto(file, info) {
   if (!r.ok) throw new Error(j.error || 'Upload failed')
   return { url: j.url, orig: '', w, h, taken }
 }
+
+// Picture for projects (logo / screenshots): resized WebP, stored on Cloudflare R2 (or Vercel Blob if R2 isn't set up).
+export async function uploadPic(file, { maxW = 1600, square = false } = {}) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null)
+  const img = bmp || await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('This picture cannot be opened here')); i.src = URL.createObjectURL(file) })
+  let sx = 0, sy = 0, sw = img.width, sh = img.height
+  if (square) { const m = Math.min(sw, sh); sx = (sw - m) / 2; sy = (sh - m) / 2; sw = sh = m }
+  const k = Math.min(1, maxW / Math.max(sw, sh))
+  const w = Math.round(sw * k), h = Math.round(sh * k)
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, w, h)
+  const blob = await new Promise((r) => c.toBlob(r, 'image/webp', 0.88))
+  const s = await fetch('/api/admin/r2-sign', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ origType: 'image/jpeg' }) })
+  if (s.ok) {
+    const k2 = await s.json()
+    const r = await fetch(k2.web.put, { method: 'PUT', headers: { 'Content-Type': 'image/webp' }, body: blob })
+    if (!r.ok) throw new Error('Upload failed (' + r.status + ')')
+    return k2.web.url
+  }
+  const fd = new FormData(); fd.append('file', new File([blob], 'image.webp', { type: 'image/webp' }))
+  const r = await fetch('/api/admin/upload', { method: 'POST', body: fd })
+  const j = await r.json()
+  if (!r.ok) throw new Error(j.error || 'Upload failed')
+  return j.url
+}

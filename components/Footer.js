@@ -1,6 +1,7 @@
 import ThemePicker from '@/components/ThemePicker'
 import FooterGrid from '@/components/FooterGrid'
-import { site, projects } from '@/content/site'
+import { site } from '@/content/site'
+import { getProjects } from '@/lib/projects'
 
 const COLS = [
   ['Explore', [['About', '/#about'], ['Projects', '/#projects'], ['Hackathons', '/hackathon'], ['Journey', '/#journey'], ['Travel', '/#travel']]],
@@ -8,7 +9,8 @@ const COLS = [
 ]
 const SOC = [['fa-brands fa-x-twitter', 'X', '/x'], ['fa-brands fa-telegram', 'Telegram', '/tg'], ['fa-brands fa-github', 'GitHub', '/gh'], ['fa-brands fa-youtube', 'YouTube', '/yt'], ['fa-brands fa-linkedin-in', 'LinkedIn', '/in'], ['fa-regular fa-envelope', 'Email', `mailto:${site.email}`]]
 
-export default function Footer() {
+export default async function Footer() {
+  const projects = await getProjects()
   return (
     <footer className="ft" id="ft">
       <FooterGrid />

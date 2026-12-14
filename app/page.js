@@ -1,6 +1,8 @@
 import QRCode from 'qrcode'
 import { builtLogos } from '@/content/builtLogos'
-import { site, socials, projects, milestones, journey, now, shortLinks, featuredXPosts } from '@/content/site'
+import { getProjects } from '@/lib/projects'
+import { botsAlive } from '@/lib/live'
+import { site, socials, milestones, journey, now, shortLinks, featuredXPosts } from '@/content/site'
 import { PhotoSlider, Typing, Clock } from '@/components/Hero'
 import { SocialTile, CopyButton, SaveContact, ShareSite, WorkForm, Newsletter, GmWall } from '@/components/Widgets'
 import VnMap from '@/components/VnMap'
@@ -17,9 +19,13 @@ import { HACKATHON_SLOTS } from '@/content/hackathons'
 export const revalidate = 60
 
 const SL_ICON = { x: 'fa-brands fa-x-twitter', tg: 'fa-brands fa-telegram', gh: 'fa-brands fa-github', yt: 'fa-brands fa-youtube', in: 'fa-brands fa-linkedin-in', zalo: 'fa-solid fa-comment-dots', binance: 'fa-solid fa-coins', ig: 'fa-brands fa-instagram' }
+const NUM = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
 const SL_NAME = { x: 'X', tg: 'Telegram', gh: 'GitHub', yt: 'YouTube', in: 'LinkedIn', ig: 'Instagram', zalo: 'Zalo', binance: 'Binance' }
 
 export default async function Home() {
+  const projects = await getProjects()
+  const bots = [...new Set(projects.map((p) => p.bot).filter(Boolean))]
+  const botsUp = await botsAlive(bots)
   const [statuses, gh, video, xposts, gms, qr, heroRows, live, hacks, trips, jRows] = await Promise.all([
     Promise.all(projects.map((p) => projectStatus(p.url))),
     githubCalendar(site.githubUser),
@@ -83,7 +89,7 @@ export default async function Home() {
             {site.about.map((p) => <p key={p.slice(0, 20)}>{p}</p>)}
             <p style={{ margin: 0 }}>{site.aboutLast} <b style={{ color: 'var(--ink)' }}>{site.aboutStrong}</b></p>
           </div>
-          {site.stats.map((s) => <div key={s.label} className="card stat rv"><b className="cnt" data-n={s.n} data-s={s.suffix || ''}>{s.n}{s.suffix}</b><span>{s.label}</span></div>)}
+          {site.stats.map((s0) => { const s = s0.key === 'products' ? { ...s0, n: projects.length } : s0.key === 'bots' ? { ...s0, n: botsUp } : s0; return <div key={s.label} className="card stat rv"><b className="cnt" data-n={s.n} data-s={s.suffix || ''}>{s.n}{s.suffix}</b><span>{s.label}</span>{s.key === 'bots' && <small className="stat-live"><i /> live check</small>}</div> })}
           {gh ? (
             <div className="card wide rv"><span className="lbl"><i className="fa-brands fa-github" /> {gh.total} contributions in the last year</span>
               <div className="gh">{gh.weeks.flatMap((w, wi) => w.map((v, d) => <i key={wi + '-' + d} title={`${v} contributions`} style={{ background: ghColor(v) }} />))}</div></div>
@@ -148,16 +154,16 @@ export default async function Home() {
       {/* PROJECTS */}
       <section className="wrap sec" id="projects">
         <h2 className="rv">What I&apos;m building.</h2>
-        <p className="sub rv">Four products across two chains. Each one has its own page.</p>
+        <p className="sub rv">{NUM[projects.length] || projects.length} products, each with its own page.</p>
         <div className="pgrid">
           {projects.map((p, i) => (
             <a key={p.slug} className="card pc rv" href={'/' + p.slug} style={{ '--c': p.color }}>
               <div className="top">
-                <Logo name={p.logo} />
+                <Logo name={p.logo} src={p.logoImg} label={p.name} />
                 <div style={{ textAlign: 'right' }}><span className={'st ' + p.status}>{p.statusLabel}</span><div className={'pst ' + statuses[i]}><i />{statuses[i]}</div></div>
               </div>
               <h3>{p.name}</h3><p>{p.desc}</p>
-              <div className="chips">{p.chips.map((c) => <span key={c} className="chip">{c}</span>)}<span className="chip"><i className="fa-brands fa-telegram" /> @{p.bot}</span></div>
+              <div className="chips">{(p.chips || []).map((c) => <span key={c} className="chip">{c}</span>)}{p.bot && <span className="chip"><i className="fa-brands fa-telegram" /> @{p.bot}</span>}</div>
               <span className="go">Open project page <i className="fa-solid fa-arrow-right" /></span>
             </a>
           ))}

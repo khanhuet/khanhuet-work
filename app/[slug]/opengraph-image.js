@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { projects } from '@/content/site'
+import { getProjects } from '@/lib/projects'
 import { logos } from '@/content/logos'
 
 export const size = { width: 1200, height: 630 }
@@ -9,8 +10,9 @@ export function generateStaticParams() { return projects.map((p) => ({ slug: p.s
 // Share image for khanhuet.work/<project> on X, Telegram, etc.
 export default async function Image({ params }) {
   const { slug } = await params
-  const p = projects.find((x) => x.slug === slug) || projects[0]
-  const logo = 'data:image/svg+xml;base64,' + Buffer.from(logos[p.logo]).toString('base64')
+  const all = await getProjects({ visibleOnly: false })
+  const p = all.find((x) => x.slug === slug) || projects[0]
+  const logo = p.logoImg || 'data:image/svg+xml;base64,' + Buffer.from(logos[p.logo] || logos.zerobots).toString('base64')
   return new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 80, background: `radial-gradient(circle at 85% 10%, ${p.color}55, #000 60%)`, color: '#F2F4F7' }}>

@@ -38,10 +38,10 @@ export const site = {
   aboutStrong: 'real users over bots.',
 
   stats: [
-    { n: 4, label: 'products shipped' },
+    { n: 4, key: 'products', label: 'products shipped' },
     { n: 2, label: 'chains: DogeOS & BNB Chain' },
     { n: 9, suffix: '+', label: 'years in crypto (since 2017)' },
-    { n: 3, label: 'Telegram bots running' },
+    { n: 4, key: 'bots', label: 'Telegram bots running' },
   ],
 
   // Live numbers. `key` is filled automatically from the project websites
