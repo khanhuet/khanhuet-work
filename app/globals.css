@@ -1002,3 +1002,8 @@ body:has(.ad) .glow{display:none}
 .su-bar i{display:block;height:100%;background:var(--lime);transition:width .3s}
 .su-prog{display:grid;gap:10px}.su-prog p{margin:0;color:#C9D0D9}
 @media(max-width:560px){.su-g{grid-template-columns:1fr;gap:10px}.su-thumbs img{width:44px;height:44px;margin-left:-30px}.su-thumbs img:first-child{margin-left:0}.su-go .btn{flex:1;justify-content:center;white-space:nowrap;padding-inline:12px}.su-card-hd b{font-size:16px}}
+
+.su-pickers{display:flex;gap:8px;flex-wrap:wrap}.su-pickers .btn{cursor:pointer}
+.su-chg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}
+.su-chg i{color:var(--lime)}.su-chg select{flex:1;height:34px;min-width:0}
+@media(max-width:560px){.su-pickers .btn{flex:1;justify-content:center;white-space:nowrap}}
