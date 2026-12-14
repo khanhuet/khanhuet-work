@@ -11,11 +11,11 @@ export const metadata = {
   metadataBase: new URL(site.url),
   title: { default: site.title, template: '%s · KHANHUET' },
   description: site.description,
-  applicationName: 'KHANHUET',
+  applicationName: 'khanhuet',
   authors: [{ name: site.name, url: site.url }],
   openGraph: { type: 'website', siteName: 'KHANHUET', url: site.url, title: site.title, description: site.description, images: ['/portraits/2.webp'] },
   twitter: { card: 'summary_large_image', creator: site.handle, title: site.title, description: site.description },
-  appleWebApp: { capable: true, title: 'KHANHUET', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'khanhuet', statusBarStyle: 'black-translucent' },
 }
 
 export const viewport = { themeColor: '#0A0C0F', width: 'device-width', initialScale: 1, viewportFit: 'cover' }

@@ -35,6 +35,14 @@ export function SaveContact() {
   return <button className="btn" onClick={save}><i className="fa-regular fa-address-card" /> Save contact</button>
 }
 
+export function ShareSite() {
+  const share = async () => {
+    try { if (navigator.share) return await navigator.share({ title: 'khanhuet', url: site.url }) } catch { return }
+    try { await navigator.clipboard.writeText(site.url); toast('Link copied!') } catch { toast(site.url) }
+  }
+  return <button className="btn" onClick={share}><i className="fa-solid fa-arrow-up-from-bracket" /> Share</button>
+}
+
 export function TetButton() {
   return <button id="tetBtn" onClick={() => window.dispatchEvent(new Event('kh-tet'))}>Preview Tết mode</button>
 }

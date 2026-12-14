@@ -1,7 +1,7 @@
 export default function manifest() {
   return {
-    name: 'KHANHUET · Khanh, Web3 builder',
-    short_name: 'KHANHUET',
+    name: 'khanhuet',
+    short_name: 'khanhuet',
     description: 'Projects, blog and contact of Khanh, a Web3 builder from Vietnam.',
     start_url: '/',
     display: 'standalone',

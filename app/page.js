@@ -2,7 +2,7 @@ import QRCode from 'qrcode'
 import { builtLogos } from '@/content/builtLogos'
 import { site, socials, projects, milestones, journey, now, shortLinks, featuredXPosts } from '@/content/site'
 import { PhotoSlider, Typing, Clock } from '@/components/Hero'
-import { SocialTile, CopyButton, SaveContact, WorkForm, Newsletter, GmWall } from '@/components/Widgets'
+import { SocialTile, CopyButton, SaveContact, ShareSite, WorkForm, Newsletter, GmWall } from '@/components/Widgets'
 import VnMap from '@/components/VnMap'
 import Icon from '@/components/Icon'
 import Logo from '@/components/Logo'
@@ -16,7 +16,8 @@ import { HACKATHON_SLOTS } from '@/content/hackathons'
 
 export const revalidate = 60
 
-const SL_ICON = { x: 'fa-brands fa-x-twitter', tg: 'fa-brands fa-telegram', gh: 'fa-brands fa-github', yt: 'fa-brands fa-youtube', in: 'fa-brands fa-linkedin-in', zalo: 'fa-solid fa-comment-dots', binance: 'fa-solid fa-coins' }
+const SL_ICON = { x: 'fa-brands fa-x-twitter', tg: 'fa-brands fa-telegram', gh: 'fa-brands fa-github', yt: 'fa-brands fa-youtube', in: 'fa-brands fa-linkedin-in', zalo: 'fa-solid fa-comment-dots', binance: 'fa-solid fa-coins', ig: 'fa-brands fa-instagram' }
+const SL_NAME = { x: 'X', tg: 'Telegram', gh: 'GitHub', yt: 'YouTube', in: 'LinkedIn', ig: 'Instagram', zalo: 'Zalo', binance: 'Binance' }
 
 export default async function Home() {
   const [statuses, gh, video, xposts, gms, qr, heroRows, live, hacks, trips, jRows] = await Promise.all([
@@ -25,7 +26,7 @@ export default async function Home() {
     latestVideo(),
     safeQuery((db) => db`SELECT * FROM x_posts WHERE NOT COALESCE(hidden, false) ORDER BY sort DESC, id DESC LIMIT 4`),
     safeQuery((db) => db`SELECT id, address, message, created_at FROM gm ORDER BY id DESC LIMIT 30`),
-    QRCode.toString(site.url, { type: 'svg', margin: 0, color: { dark: '#0A0C0F', light: '#FFFFFF' } }),
+    QRCode.toString(site.url, { type: 'svg', margin: 0, errorCorrectionLevel: 'H', color: { dark: '#0A0C0F', light: '#FFFFFF' } }),
     safeQuery((db) => db`SELECT url FROM hero_photos ORDER BY position, id LIMIT 5`),
     liveNumbers(),
     allHackathons(),
@@ -266,9 +267,16 @@ export default async function Home() {
               <a className="btn" href="https://t.me/khanhuet" target="_blank" rel="noopener"><i className="fa-brands fa-telegram" /> Message on Telegram</a>
               <a className="btn" href={`mailto:${site.email}`}><i className="fa-regular fa-paper-plane" /> Open mail app</a>
             </div>
-            <div className="slw"><span className="lbl">Short links</span><div className="sl">{shortLinks.map(([k]) => <a key={k} href={'/' + k}><i className={SL_ICON[k] || 'fa-solid fa-link'} /><span className="d">khanhuet.work</span>/<b>{k}</b></a>)}</div></div>
+            <div className="slw"><span className="lbl">Short links <small>khanhuet.work/…</small></span><div className="sl2">{shortLinks.map(([k]) => <a key={k} href={'/' + k} className={'sl-' + k} title={'khanhuet.work/' + k}><span className="sli"><i className={SL_ICON[k] || 'fa-solid fa-link'} /></span><b>/{k}</b><small>{SL_NAME[k] || k}</small></a>)}</div></div>
           </div>
-          <div className="qr"><div className="qrbox" dangerouslySetInnerHTML={{ __html: qr }} /><SaveContact /><small className="upd">Scan to open khanhuet.work</small></div>
+          <div className="qr2">
+            <div className="qr2-card">
+              <div className="qr2-hd"><span className="qr2-dot" />Scan me</div>
+              <div className="qr2-code"><i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" /><div className="qrbox" dangerouslySetInnerHTML={{ __html: qr }} /><span className="qr2-k">K</span></div>
+              <div className="qr2-url">khanhuet.work</div>
+            </div>
+            <div className="qr2-act"><SaveContact /><ShareSite /></div>
+          </div>
         </div>
       </section>
     </>
