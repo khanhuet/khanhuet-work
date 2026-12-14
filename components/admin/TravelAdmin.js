@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { PLACES } from '@/content/places'
 import { photoInfo, uploadPhoto } from './upload'
 import SmartUpload from './SmartUpload'
+import { useSel, BulkBar, Check, pinFirst } from './bulk'
 
 const json = async (url, method, body) => {
   const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
@@ -30,6 +31,9 @@ export default function TravelAdmin({ initial, run, busy }) {
     setForm({ place: '', name: '', year: form.year, text: '' }); setQ(''); setShowNew(false); setOpen(r.id)
   }, 'Album created. Now add photos.') }
   const move = (i, dir) => run(async () => { await json('/api/admin/trips', 'PATCH', { id: trips[i].dbId, move: dir < 0 ? 'up' : 'down' }); setTrips((t) => { const n = [...t]; [n[i], n[i + dir]] = [n[i + dir], n[i]]; return n }) })
+  const sel = useSel()
+  const pin = (t) => run(async () => { await json('/api/admin/trips', 'PATCH', { id: t.dbId, pinned: !t.pinned }); setTrips((x) => pinFirst(x.map((y) => (y.dbId === t.dbId ? { ...y, pinned: !t.pinned } : y)))) }, t.pinned ? 'Unpinned' : 'Pinned: shown first on the home page')
+  const bulkT = (ids, change, ok) => run(async () => { for (const id of ids) await json('/api/admin/trips', 'PATCH', { id, ...change }); setTrips((x) => pinFirst(x.map((y) => (ids.includes(y.dbId) ? { ...y, ...change } : y)))); sel.clear() }, ok)
   const hide = (t) => run(async () => { await json('/api/admin/trips', 'PATCH', { id: t.dbId, hidden: !t.hidden }); setTrips((x) => x.map((y) => (y.dbId === t.dbId ? { ...y, hidden: !t.hidden } : y))) }, t.hidden ? 'Album shown' : 'Album hidden')
   const remove = (t) => confirm(`Delete the album “${t.name}” and all its photos?`) && run(async () => { await json('/api/admin/trips?id=' + t.dbId, 'DELETE'); setTrips((x) => x.filter((y) => y.dbId !== t.dbId)); setOpen(null) }, 'Album deleted')
   const saveInfo = (t, change) => run(async () => { const n = { ...t, ...change }; await json('/api/admin/trips', 'PATCH', { id: t.dbId, name: n.name, place: n.place, year: n.year, text: n.text }); setTrips((x) => x.map((y) => (y.dbId === t.dbId ? n : y))) }, 'Saved')
@@ -100,11 +104,19 @@ export default function TravelAdmin({ initial, run, busy }) {
         <div className="full" style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn pri" disabled={busy || !form.place}><i className="fa-solid fa-plus" /> Create album</button></div>
       </form>}
       <div className="ad-list">
+        <BulkBar s={sel} ids={trips.map((t) => t.dbId).filter(Boolean)} actions={[
+          ['fa-solid fa-thumbtack', 'Pin', (ids) => bulkT(ids, { pinned: true }, 'Pinned: shown first on the home page')],
+          ['fa-solid fa-thumbtack-slash', 'Unpin', (ids) => bulkT(ids, { pinned: false }, 'Unpinned')],
+          ['fa-regular fa-eye', 'Show', (ids) => bulkT(ids, { hidden: false }, 'Shown')],
+          ['fa-regular fa-eye-slash', 'Hide', (ids) => bulkT(ids, { hidden: true }, 'Hidden')],
+        ]} />
         {trips.map((t, i) => (
-          <div key={t.dbId || t.id} className={'ad-row' + (t.hidden ? ' is-hidden' : '')}>
+          <div key={t.dbId || t.id} className={'ad-row' + (t.hidden ? ' is-hidden' : '') + (sel.has(t.dbId) ? ' is-sel' : '')}>
+            {t.dbId && <Check s={sel} id={t.dbId} />}
             <div className="ad-th wide" style={{ background: t.cover ? `linear-gradient(135deg,${t.cover})` : undefined }}>{t.photos[0] ? <img src={t.photos[0].src} alt="" /> : <i className="fa-solid fa-mountain-sun" />}</div>
-            <div className="ad-main"><b>{t.name}</b><div className="ad-meta">{onHome[i] && <span className="ad-pill ok">On home</span>}{t.hidden && <span className="ad-pill hid">Hidden</span>}<span>{t.year}</span><span>{t.region}</span><span>{t.photos.length} photos</span></div></div>
+            <div className="ad-main"><b>{t.name}</b><div className="ad-meta">{onHome[i] && <span className="ad-pill ok">On home</span>}{t.pinned && <span className="ad-pill pin"><i className="fa-solid fa-thumbtack" /> Pinned</span>}{t.hidden && <span className="ad-pill hid">Hidden</span>}<span>{t.year}</span><span>{t.region}</span><span>{t.photos.length} photos</span></div></div>
             <div className="ad-act">
+              {t.dbId && <button className={'ad-ib pin' + (t.pinned ? ' on' : '')} onClick={() => pin(t)} title={t.pinned ? 'Pinned: click to unpin' : 'Pin to the top'}><i className="fa-solid fa-thumbtack" /></button>}
               <button className="ad-ib" onClick={() => move(i, -1)} disabled={i === 0} title="Move up"><i className="fa-solid fa-arrow-up" /></button>
               <button className="ad-ib" onClick={() => move(i, 1)} disabled={i === trips.length - 1} title="Move down"><i className="fa-solid fa-arrow-down" /></button>
               <button className={'ad-ib' + (t.hidden ? ' off' : '')} onClick={() => hide(t)} title="Show / hide"><i className={'fa-regular ' + (t.hidden ? 'fa-eye-slash' : 'fa-eye')} /></button>

@@ -1180,3 +1180,23 @@ body:has(.ad) .glow{display:none}
 .stat-live i{width:7px;height:7px;border-radius:50%;background:#3DDC84;box-shadow:0 0 8px #3DDC84}
 .ad-form .pj-btns label.btn,.ad-form label.btn{display:inline-flex;grid-template-columns:none;color:var(--ink);font:600 14px Inter,sans-serif}
 .pj-row .ad-meta .st{display:inline-flex!important;flex-direction:row;align-items:center}
+
+/* Admin: tick boxes, pin, bulk bar */
+.ad-ck{position:relative;display:grid;place-items:center;width:26px;height:26px;flex:none;cursor:pointer}
+.ad-ck input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.ad-ck span{width:20px;height:20px;border-radius:6px;border:1.5px solid #3A4450;background:#0A0C0F;display:grid;place-items:center;transition:.15s}
+.ad-ck input:checked+span{background:var(--lime);border-color:var(--lime)}
+.ad-ck input:checked+span::after{content:"";width:5px;height:10px;border:solid #0A0C0F;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.ad-ck input:focus-visible+span{outline:2px solid var(--lime);outline-offset:2px}
+.ad-row.is-sel{border-color:color-mix(in srgb,var(--lime) 55%,var(--line));background:color-mix(in srgb,var(--lime) 5%,var(--card))}
+.ad-bulk{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;border:1px dashed var(--line);color:var(--mute);font-size:13px}
+.ad-bulk b{font-weight:600}
+.ad-bulk.on{position:sticky;top:72px;z-index:20;border-style:solid;border-color:color-mix(in srgb,var(--lime) 45%,var(--line));background:#10140E;color:var(--ink);box-shadow:0 12px 30px -12px rgba(0,0,0,.7)}
+.ad-bulk-a{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.ad-bulk-a .btn{height:34px;padding:0 12px;font-size:13px}
+.ad-bulk-a .btn.danger{color:var(--coral);border-color:color-mix(in srgb,var(--coral) 40%,var(--line))}
+.ad-bulk-a .btn.ghost{background:none;border-color:transparent;color:var(--mute)}
+.ad-pill.pin{color:var(--lime);background:color-mix(in srgb,var(--lime) 12%,transparent)}
+.ad-pill.pin i{font-size:10px}
+.ad-ib.pin{color:var(--dim)}.ad-ib.pin.on{color:#0A0C0F;background:var(--lime);border-color:var(--lime)}
+@media(max-width:860px){.ad-bulk.on{top:auto;bottom:calc(84px + env(safe-area-inset-bottom));position:sticky}.ad-bulk-a{margin-left:0;width:100%}}

@@ -36,6 +36,17 @@ export async function POST(req) {
 export async function PATCH(req) {
   const db = await getDb(); if (!db) return noDb()
   const b = await req.json()
+  // Many at once: { ids: [..], pinned | hidden | status: 'published' | 'draft' }
+  if (Array.isArray(b.ids)) {
+    const ids = b.ids.map(Number).filter(Boolean)
+    if (typeof b.pinned === 'boolean') await db`UPDATE posts SET pinned = ${b.pinned} WHERE id = ANY(${ids})`
+    if (typeof b.hidden === 'boolean') await db`UPDATE posts SET hidden = ${b.hidden} WHERE id = ANY(${ids})`
+    if (b.status === 'published') await db`UPDATE posts SET status = 'published', published_at = COALESCE(published_at, now()) WHERE id = ANY(${ids})`
+    if (b.status === 'draft') await db`UPDATE posts SET status = 'draft' WHERE id = ANY(${ids})`
+    revalidatePath('/blog'); revalidatePath('/together'); revalidatePath('/hackathon'); revalidatePath('/'); revalidatePath('/sitemap.xml')
+    return NextResponse.json({ ok: true })
+  }
+  if (typeof b.pinned === 'boolean') await db`UPDATE posts SET pinned = ${b.pinned} WHERE id = ${b.id}`
   if (typeof b.hidden === 'boolean') await db`UPDATE posts SET hidden = ${b.hidden} WHERE id = ${b.id}`
   if (b.move) {
     const [me] = await db`SELECT id, sort, category FROM posts WHERE id = ${b.id}`
@@ -47,14 +58,15 @@ export async function PATCH(req) {
       if (nb) { await db`UPDATE posts SET sort = ${nb.sort} WHERE id = ${me.id}`; await db`UPDATE posts SET sort = ${me.sort} WHERE id = ${nb.id}` }
     }
   }
-  revalidatePath('/blog'); revalidatePath('/hackathon'); revalidatePath('/')
+  revalidatePath('/blog'); revalidatePath('/together'); revalidatePath('/hackathon'); revalidatePath('/')
   return NextResponse.json({ ok: true })
 }
 
 export async function DELETE(req) {
   const db = await getDb(); if (!db) return noDb()
-  const id = Number(new URL(req.url).searchParams.get('id'))
-  await db`DELETE FROM posts WHERE id = ${id}`
+  const sp = new URL(req.url).searchParams
+  const ids = (sp.get('ids') || sp.get('id') || '').split(',').map(Number).filter(Boolean)
+  await db`DELETE FROM posts WHERE id = ANY(${ids})`
   revalidatePath('/blog'); revalidatePath('/hackathon')
   return NextResponse.json({ ok: true })
 }

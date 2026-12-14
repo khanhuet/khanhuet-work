@@ -38,6 +38,7 @@ export async function PATCH(req) {
     await db`UPDATE projects SET data = ${JSON.stringify(data)}::jsonb, updated_at = now() WHERE slug = ${p.slug}`
   }
   if (typeof b.hidden === 'boolean') await db`UPDATE projects SET hidden = ${b.hidden} WHERE slug = ${p.slug}`
+  if (typeof b.pinned === 'boolean') await db`UPDATE projects SET pinned = ${b.pinned} WHERE slug = ${p.slug}`
   if (b.move) {
     const i = all.indexOf(p), j = i + (b.move > 0 ? 1 : -1)
     if (j >= 0 && j < all.length) {

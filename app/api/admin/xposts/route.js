@@ -31,7 +31,16 @@ export async function PATCH(req) {
   const db = await getDb(); if (!db) return noDb()
   const b = await req.json()
   let row
-  if (b.move) {
+  if (Array.isArray(b.ids)) {
+    const ids = b.ids.map(Number).filter(Boolean)
+    if (typeof b.pinned === 'boolean') await db`UPDATE x_posts SET pinned = ${b.pinned} WHERE id = ANY(${ids})`
+    if (typeof b.hidden === 'boolean') await db`UPDATE x_posts SET hidden = ${b.hidden} WHERE id = ANY(${ids})`
+    revalidatePath('/')
+    return NextResponse.json({ ok: true })
+  }
+  if (typeof b.pinned === 'boolean') {
+    ;[row] = await db`UPDATE x_posts SET pinned = ${b.pinned} WHERE id = ${b.id} RETURNING *`
+  } else if (b.move) {
     row = await moveRow(db, 'x', b.id, b.move)
   } else if (typeof b.hidden === 'boolean') {
     ;[row] = await db`UPDATE x_posts SET hidden = ${b.hidden} WHERE id = ${b.id} RETURNING *`
@@ -57,8 +66,9 @@ async function moveRow(db, _t, id, dir) {
 
 export async function DELETE(req) {
   const db = await getDb(); if (!db) return noDb()
-  const id = Number(new URL(req.url).searchParams.get('id'))
-  await db`DELETE FROM x_posts WHERE id = ${id}`
+  const sp = new URL(req.url).searchParams
+  const ids = (sp.get('ids') || sp.get('id') || '').split(',').map(Number).filter(Boolean)
+  await db`DELETE FROM x_posts WHERE id = ANY(${ids})`
   revalidatePath('/')
   return NextResponse.json({ ok: true })
 }

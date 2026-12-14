@@ -10,7 +10,7 @@ export const metadata = { title: 'Blog', description: 'Notes on building with AI
 const fmt = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 export default async function Blog() {
-  const rows = await safeQuery((db) => db`SELECT slug, title, excerpt, cover, category, html, published_at FROM posts WHERE status = 'published' AND category <> 'Hackathon' AND NOT (category = ANY(${TOGETHER_NAMES})) AND NOT COALESCE(hidden, false) ORDER BY sort DESC, published_at DESC LIMIT 120`)
+  const rows = await safeQuery((db) => db`SELECT slug, title, excerpt, cover, category, html, published_at FROM posts WHERE status = 'published' AND category <> 'Hackathon' AND NOT (category = ANY(${TOGETHER_NAMES})) AND NOT COALESCE(hidden, false) ORDER BY COALESCE(pinned, false) DESC, sort DESC, published_at DESC LIMIT 120`)
   const posts = rows.map((r) => ({ slug: r.slug, title: r.title, excerpt: r.excerpt, cover: r.cover, category: r.category, mins: readingTime(r.html), date: fmt(r.published_at) }))
   const known = new Set(BLOG_CATS.map(([n]) => n))
   const cats = [...BLOG_CATS, ...[...new Set(posts.map((p) => p.category).filter((c) => !known.has(c)))].map((c) => [c, 'fa-solid fa-tag', ''])]

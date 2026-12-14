@@ -1,5 +1,6 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSel, BulkBar, Check, pinFirst } from './bulk'
 import { uploadImage } from './upload'
 import { RESULTS } from '@/content/hackathons'
 import { TOGETHER_NAMES } from '@/content/together'
@@ -23,9 +24,10 @@ const swap = (list, i, dir) => {
   return n
 }
 
-function Actions({ i, n, hidden, onMove, onHide, onDelete, children }) {
+function Actions({ i, n, hidden, pinned, onPin, onMove, onHide, onDelete, children }) {
   return (
     <div className="ad-act">
+      {onPin && <button className={'ad-ib pin' + (pinned ? ' on' : '')} onClick={onPin} title={pinned ? 'Pinned: click to unpin' : 'Pin to the top'} aria-label={pinned ? 'Unpin' : 'Pin'}><i className="fa-solid fa-thumbtack" /></button>}
       <button className="ad-ib" onClick={() => onMove(-1)} disabled={i === 0} title="Move up" aria-label="Move up"><i className="fa-solid fa-arrow-up" /></button>
       <button className="ad-ib" onClick={() => onMove(1)} disabled={i === n - 1} title="Move down" aria-label="Move down"><i className="fa-solid fa-arrow-down" /></button>
       <button className={'ad-ib' + (hidden ? ' off' : '')} onClick={onHide} title={hidden ? 'Hidden: click to show' : 'Visible: click to hide'} aria-label={hidden ? 'Show' : 'Hide'}><i className={'fa-regular ' + (hidden ? 'fa-eye-slash' : 'fa-eye')} /></button>
@@ -53,6 +55,9 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
 
   // ---------- X posts ----------
   const [xs, setX] = useState(initX)
+  const pinX = (p) => run(async () => { await json('/api/admin/xposts', 'PATCH', { id: p.id, pinned: !p.pinned }); setX((l) => pinFirst(l.map((y) => (y.id === p.id ? { ...y, pinned: !p.pinned } : y)))) }, p.pinned ? 'Unpinned' : 'Pinned: it now shows on the home page first')
+  const bulkX = (ids, change, ok) => run(async () => { await json('/api/admin/xposts', 'PATCH', { ids, ...change }); setX((l) => pinFirst(l.map((y) => (ids.includes(y.id) ? { ...y, ...change } : y)))); xsel.clear() }, ok)
+  const bulkDelX = (ids) => confirm(`Delete ${ids.length} X post(s) from the website?`) && run(async () => { await json('/api/admin/xposts?ids=' + ids.join(','), 'DELETE'); setX((l) => l.filter((y) => !ids.includes(y.id))); xsel.clear() }, 'Deleted')
   const [url, setUrl] = useState('')
   const [editX, setEditX] = useState(null)
   const addX = (e) => { e.preventDefault(); run(async () => { const j = await json('/api/admin/xposts', 'POST', { url }); setX((x) => [j, ...x.filter((y) => y.id !== j.id)]); setUrl('') }, 'Post added: text and picture filled in from X') }
@@ -67,6 +72,15 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
 
   // ---------- blog + hackathon posts ----------
   const [posts, setPosts] = useState(initPosts)
+  const ps = useSel(), xsel = useSel()
+  useEffect(() => { ps.clear(); xsel.clear() }, [tab]) // eslint-disable-line
+  const pinPost = (p) => run(async () => { await json('/api/admin/posts', 'PATCH', { id: p.id, pinned: !p.pinned }); setPosts((l) => pinFirst(l.map((y) => (y.id === p.id ? { ...y, pinned: !p.pinned } : y)))) }, p.pinned ? 'Unpinned' : 'Pinned to the top')
+  const bulkPosts = (ids, change, ok) => run(async () => {
+    await json('/api/admin/posts', 'PATCH', { ids, ...change })
+    setPosts((l) => pinFirst(l.map((y) => (ids.includes(y.id) ? { ...y, ...change, ...(change.status === 'published' && !y.published_at ? { published_at: new Date().toISOString() } : {}) } : y))))
+    ps.clear()
+  }, ok)
+  const bulkDelPosts = (ids) => confirm(`Delete ${ids.length} post(s) for good?`) && run(async () => { await json('/api/admin/posts?ids=' + ids.join(','), 'DELETE'); setPosts((l) => l.filter((y) => !ids.includes(y.id))); ps.clear() }, 'Deleted')
   const blog = posts.filter((p) => p.category !== 'Hackathon' && !TOGETHER_NAMES.includes(p.category))
   const together = posts.filter((p) => TOGETHER_NAMES.includes(p.category))
   const hacks = posts.filter((p) => p.category === 'Hackathon')
@@ -94,20 +108,31 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
 
   const PostList = ({ list: all, kind }) => { const list = all.filter((p) => hit(p.title, p.category, p.event)); return (
     <div className="ad-list">
+      <BulkBar s={ps} ids={list.map((p) => p.id)} actions={[
+        ['fa-solid fa-paper-plane', 'Publish', (ids) => bulkPosts(ids, { status: 'published' }, `${ids.length} published`)],
+        ['fa-regular fa-file', 'Make draft', (ids) => bulkPosts(ids, { status: 'draft' }, 'Moved to drafts')],
+        ['fa-solid fa-thumbtack', 'Pin', (ids) => bulkPosts(ids, { pinned: true }, 'Pinned to the top')],
+        ['fa-solid fa-thumbtack-slash', 'Unpin', (ids) => bulkPosts(ids, { pinned: false }, 'Unpinned')],
+        ['fa-regular fa-eye', 'Show', (ids) => bulkPosts(ids, { hidden: false }, 'Shown')],
+        ['fa-regular fa-eye-slash', 'Hide', (ids) => bulkPosts(ids, { hidden: true }, 'Hidden')],
+        ['fa-regular fa-trash-can', 'Delete', bulkDelPosts, true],
+      ]} />
       {list.length === 0 && <div className="ad-empty"><i className={kind === 'hack' ? 'fa-solid fa-trophy' : 'fa-solid fa-pen-nib'} /><p>Nothing here yet.</p><a className="btn pri" href={kind === 'hack' ? '/admin/blog/new?cat=hackathon' : kind === 'together' ? '/admin/blog/new?cat=together' : '/admin/blog/new'}><i className="fa-solid fa-plus" /> Write the first one</a></div>}
       {list.map((p, i) => (
-        <div key={p.id} className={'ad-row' + (p.hidden ? ' is-hidden' : '')}>
+        <div key={p.id} className={'ad-row' + (p.hidden ? ' is-hidden' : '') + (ps.has(p.id) ? ' is-sel' : '')}>
+          <Check s={ps} id={p.id} />
           <div className="ad-th">{p.cover ? <img src={p.cover} alt="" /> : <i className={kind === 'hack' ? 'fa-solid fa-trophy' : 'fa-solid fa-pen-nib'} />}</div>
           <div className="ad-main">
             <b>{p.title}</b>
             <div className="ad-meta">
               <span className={'ad-pill ' + (p.status === 'published' ? 'ok' : 'draft')}>{p.status === 'published' ? 'Published' : 'Draft'}</span>
+              {p.pinned && <span className="ad-pill pin"><i className="fa-solid fa-thumbtack" /> Pinned</span>}
               {p.hidden && <span className="ad-pill hid">Hidden</span>}
               {kind === 'hack' && p.result && <span className="ad-pill" style={{ color: RESULTS[p.result]?.color }}><i className={RESULTS[p.result]?.icon} /> {RESULTS[p.result]?.label}</span>}
               <span>{kind === 'hack' ? p.event : p.category}</span><span>{d(p.published_at || p.updated_at)}</span>
             </div>
           </div>
-          <Actions i={i} n={list.length} hidden={p.hidden} onMove={(dir) => movePost(list, i, dir)} onHide={() => hidePost(p)} onDelete={() => delPost(p)}>
+          <Actions i={i} n={list.length} hidden={p.hidden} pinned={p.pinned} onPin={() => pinPost(p)} onMove={(dir) => movePost(list, i, dir)} onHide={() => hidePost(p)} onDelete={() => delPost(p)}>
             <a className="ad-ib" href={`/admin/blog/${p.id}`} title="Edit" aria-label="Edit"><i className="fa-solid fa-pen" /></a>
             {p.status === 'published' && <a className="ad-ib" href={`/${kind === 'hack' ? 'hackathon' : kind === 'together' ? 'together' : 'blog'}/${p.slug}`} target="_blank" title="View" aria-label="View"><i className="fa-solid fa-arrow-up-right-from-square" /></a>}
           </Actions>
@@ -195,7 +220,7 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
 
         {tab === 'x' && (
           <>
-            <div className="ad-hd"><div><h1>Latest on X</h1><p>The home page shows the first 4 visible posts. Hide or reorder them here.</p></div></div>
+            <div className="ad-hd"><div><h1>Latest on X</h1><p>The home page shows 4 posts: pinned ones first, then the newest. Tick boxes to pin, hide or delete many at once.</p></div></div>
             <form className="ad-add" onSubmit={addX}>
               <i className="fa-brands fa-x-twitter" />
               <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a post link: https://x.com/0xKevin42069/status/…" required />
@@ -203,8 +228,16 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
             </form>
             <p className="note">Text, date and picture are filled in from X automatically.</p>
             <div className="ad-list">
+              <BulkBar s={xsel} ids={xs.filter((p) => hit(p.text)).map((p) => p.id)} actions={[
+                ['fa-solid fa-thumbtack', 'Pin', (ids) => bulkX(ids, { pinned: true }, 'Pinned: shown first on the home page')],
+                ['fa-solid fa-thumbtack-slash', 'Unpin', (ids) => bulkX(ids, { pinned: false }, 'Unpinned')],
+                ['fa-regular fa-eye', 'Show', (ids) => bulkX(ids, { hidden: false }, 'Shown')],
+                ['fa-regular fa-eye-slash', 'Hide', (ids) => bulkX(ids, { hidden: true }, 'Hidden')],
+                ['fa-regular fa-trash-can', 'Delete', bulkDelX, true],
+              ]} />
               {xs.map((p, i) => hit(p.text) && (
-                <div key={p.id} className={'ad-row' + (p.hidden ? ' is-hidden' : '')}>
+                <div key={p.id} className={'ad-row' + (p.hidden ? ' is-hidden' : '') + (xsel.has(p.id) ? ' is-sel' : '')}>
+                  <Check s={xsel} id={p.id} />
                   <div className="ad-th wide">{p.image ? <img src={p.image} alt="" referrerPolicy="no-referrer" /> : <i className="fa-brands fa-x-twitter" />}</div>
                   <div className="ad-main">
                     {editX === p.id
@@ -212,11 +245,12 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
                       : <p className="ad-txt" onClick={() => setEditX(p.id)} title="Click to edit">{p.text || <em>No text</em>}</p>}
                     <div className="ad-meta">
                       {onHome[i] && <span className="ad-pill ok">On home</span>}
+                      {p.pinned && <span className="ad-pill pin"><i className="fa-solid fa-thumbtack" /> Pinned</span>}
                       {p.hidden && <span className="ad-pill hid">Hidden</span>}
                       <span>{p.posted}</span><a href={p.url} target="_blank" rel="noopener">Open on X ↗</a>
                     </div>
                   </div>
-                  <Actions i={i} n={xs.length} hidden={p.hidden} onMove={(dir) => moveX(i, dir)} onHide={() => hideX(p)} onDelete={() => delX(p)}>
+                  <Actions i={i} n={xs.length} hidden={p.hidden} pinned={p.pinned} onPin={() => pinX(p)} onMove={(dir) => moveX(i, dir)} onHide={() => hideX(p)} onDelete={() => delX(p)}>
                     <button className="ad-ib" onClick={() => refetchX(p)} title="Read again from X" aria-label="Refresh from X"><i className="fa-solid fa-rotate" /></button>
                     <label className="ad-ib" title="Change picture" aria-label="Change picture"><i className="fa-regular fa-image" /><input type="file" accept="image/*" hidden onChange={(e) => e.target.files[0] && picX(p, e.target.files[0])} /></label>
                   </Actions>
@@ -232,7 +266,7 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
 
         {tab === 'blog' && (
           <>
-            <div className="ad-hd"><div><h1>Blog</h1><p>Order here = order on /blog. Hidden posts stay saved but are not shown.</p></div><a className="btn pri" href="/admin/blog/new"><i className="fa-solid fa-plus" /> New post</a></div>
+            <div className="ad-hd"><div><h1>Blog</h1><p>Pinned posts come first on /blog, then your order. Tick boxes to publish, pin or hide many posts at once.</p></div><a className="btn pri" href="/admin/blog/new"><i className="fa-solid fa-plus" /> New post</a></div>
             <PostList list={blog} kind="blog" />
           </>
         )}
@@ -246,7 +280,7 @@ export default function AdminDashboard({ trips = [], posts: initPosts, xposts: i
 
         {tab === 'hack' && (
           <>
-            <div className="ad-hd"><div><h1>Hackathons</h1><p>The home page shows the first 4 visible. Order here = order on /hackathon.</p></div><a className="btn pri" href="/admin/blog/new?cat=hackathon"><i className="fa-solid fa-plus" /> New hackathon post</a></div>
+            <div className="ad-hd"><div><h1>Hackathons</h1><p>Pinned posts come first. The home page shows the first 4 visible. Tick boxes to publish many at once.</p></div><a className="btn pri" href="/admin/blog/new?cat=hackathon"><i className="fa-solid fa-plus" /> New hackathon post</a></div>
             <PostList list={hacks} kind="hack" />
           </>
         )}

@@ -7,7 +7,7 @@ export const revalidate = 60
 export const metadata = { title: 'Together', description: 'My crypto journal: research, tools, airdrops, trading and lessons, written as I go.' }
 
 export default async function Together() {
-  const rows = await safeQuery((db) => db`SELECT slug, title, excerpt, cover, category, html, published_at FROM posts WHERE status = 'published' AND category = ANY(${TOGETHER_NAMES}) AND NOT COALESCE(hidden, false) ORDER BY sort DESC, published_at DESC LIMIT 120`)
+  const rows = await safeQuery((db) => db`SELECT slug, title, excerpt, cover, category, html, published_at FROM posts WHERE status = 'published' AND category = ANY(${TOGETHER_NAMES}) AND NOT COALESCE(hidden, false) ORDER BY COALESCE(pinned, false) DESC, sort DESC, published_at DESC LIMIT 120`)
   const posts = rows.map((r) => ({ slug: r.slug, title: r.title, excerpt: r.excerpt, cover: r.cover, category: r.category, mins: readingTime(r.html), date: new Date(r.published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) }))
   return (
     <div className="wrap tg">

@@ -39,7 +39,8 @@ export async function POST(req) {
 export async function PATCH(req) {
   const db = await getDb(); if (!db) return noDb()
   const b = await req.json()
-  if (typeof b.hidden === 'boolean') await db`UPDATE trips SET hidden = ${b.hidden} WHERE id = ${b.id}`
+  if (typeof b.pinned === 'boolean') await db`UPDATE trips SET pinned = ${b.pinned} WHERE id = ${b.id}`
+  else if (typeof b.hidden === 'boolean') await db`UPDATE trips SET hidden = ${b.hidden} WHERE id = ${b.id}`
   else if (b.move) {
     const [me] = await db`SELECT id, sort FROM trips WHERE id = ${b.id}`
     const [nb] = b.move === 'up'

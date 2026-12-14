@@ -9,8 +9,8 @@ export const metadata = { title: 'Admin', robots: { index: false } }
 
 export default async function Admin() {
   const [posts, xposts, messages, subs, photos, trips, jrows, projects] = await Promise.all([
-    safeQuery((db) => db`SELECT id, slug, title, cover, status, category, event, result, hidden, sort, updated_at, published_at FROM posts ORDER BY sort DESC, id DESC`),
-    safeQuery((db) => db`SELECT * FROM x_posts ORDER BY sort DESC, id DESC`),
+    safeQuery((db) => db`SELECT id, slug, title, cover, status, category, event, result, hidden, pinned, sort, updated_at, published_at FROM posts ORDER BY COALESCE(pinned, false) DESC, sort DESC, id DESC`),
+    safeQuery((db) => db`SELECT * FROM x_posts ORDER BY COALESCE(pinned, false) DESC, sort DESC, id DESC`),
     safeQuery((db) => db`SELECT * FROM messages ORDER BY id DESC LIMIT 200`),
     safeQuery((db) => db`SELECT * FROM subscribers ORDER BY created_at DESC`),
     safeQuery((db) => db`SELECT id, url, position FROM hero_photos ORDER BY position, id`),

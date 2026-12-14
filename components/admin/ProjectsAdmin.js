@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import Logo from '@/components/Logo'
 import { uploadPic } from './upload'
+import { useSel, BulkBar, Check, pinFirst } from './bulk'
 
 // Admin → Projects: order, show/hide, edit the 4 built-in projects, add new ones.
 const json = async (url, method, body) => {
@@ -21,6 +22,9 @@ export default function ProjectsAdmin({ initial, run, onOpenChange }) {
   const [list, setList] = useState(initial)
   const [open, setOpen] = useState(null)
   const [nw, setNw] = useState(null)
+  const s = useSel()
+  const pin = (p) => run(async () => { await json('/api/admin/projects', 'PATCH', { slug: p.slug, pinned: !p.pinned }); setList((l) => pinFirst(l.map((x) => (x.slug === p.slug ? { ...x, pinned: !p.pinned } : x)))) }, p.pinned ? 'Unpinned' : 'Pinned to the top')
+  const bulk = (slugs, change, ok) => run(async () => { for (const slug of slugs) await json('/api/admin/projects', 'PATCH', { slug, ...change }); setList((l) => pinFirst(l.map((x) => (slugs.includes(x.slug) ? { ...x, ...change } : x)))); s.clear() }, ok)
   const go = (slug) => { setOpen(slug); onOpenChange?.(!!slug); window.scrollTo(0, 0) }
 
   const move = (p, d) => run(async () => {
@@ -43,7 +47,7 @@ export default function ProjectsAdmin({ initial, run, onOpenChange }) {
 
   return (
     <>
-      <div className="ad-hd"><div><h1>Projects</h1><p>“What I’m building” on the home page and each project’s own page. Change the order, hide, edit or add projects.</p></div>
+      <div className="ad-hd"><div><h1>Projects</h1><p>“What I’m building” on the home page and each project’s own page. Pinned projects come first. Tick boxes to pin or hide several at once.</p></div>
         <button className="btn pri" onClick={() => setNw(nw ? null : {})}><i className={'fa-solid ' + (nw ? 'fa-xmark' : 'fa-plus')} /> {nw ? 'Close' : 'New project'}</button></div>
       {nw && (
         <form className="ad-card ad-form" onSubmit={create}>
@@ -54,11 +58,19 @@ export default function ProjectsAdmin({ initial, run, onOpenChange }) {
         </form>
       )}
       <div className="ad-list">
+        <BulkBar s={s} ids={list.map((p) => p.slug)} actions={[
+          ['fa-solid fa-thumbtack', 'Pin', (ids) => bulk(ids, { pinned: true }, 'Pinned to the top')],
+          ['fa-solid fa-thumbtack-slash', 'Unpin', (ids) => bulk(ids, { pinned: false }, 'Unpinned')],
+          ['fa-regular fa-eye', 'Show', (ids) => bulk(ids, { hidden: false }, 'Shown')],
+          ['fa-regular fa-eye-slash', 'Hide', (ids) => bulk(ids, { hidden: true }, 'Hidden')],
+        ]} />
         {list.map((p, i) => (
-          <div key={p.slug} className={'ad-row pj-row' + (p.hidden ? ' is-hidden' : '')}>
+          <div key={p.slug} className={'ad-row pj-row' + (p.hidden ? ' is-hidden' : '') + (s.has(p.slug) ? ' is-sel' : '')}>
+            <Check s={s} id={p.slug} />
             <Logo name={p.logo} src={p.logoImg} label={p.name} className="logo pj-lg" />
-            <div className="ad-main"><b>{p.name}</b><div className="ad-meta"><span className={'st ' + p.status}>{p.statusLabel}</span>{p.hidden && <span className="ad-pill hid">Hidden</span>}<span>khanhuet.work/{p.slug}</span></div></div>
+            <div className="ad-main"><b>{p.name}</b><div className="ad-meta"><span className={'st ' + p.status}>{p.statusLabel}</span>{p.pinned && <span className="ad-pill pin"><i className="fa-solid fa-thumbtack" /> Pinned</span>}{p.hidden && <span className="ad-pill hid">Hidden</span>}<span>khanhuet.work/{p.slug}</span></div></div>
             <div className="ad-act">
+              <button className={'ad-ib pin' + (p.pinned ? ' on' : '')} onClick={() => pin(p)} title={p.pinned ? 'Pinned: click to unpin' : 'Pin to the top'}><i className="fa-solid fa-thumbtack" /></button>
               <button className="ad-ib" disabled={i === 0} onClick={() => move(p, -1)} title="Move up"><i className="fa-solid fa-arrow-up" /></button>
               <button className="ad-ib" disabled={i === list.length - 1} onClick={() => move(p, 1)} title="Move down"><i className="fa-solid fa-arrow-down" /></button>
               <button className="ad-ib" onClick={() => hide(p)} title="Show / hide"><i className={'fa-regular ' + (p.hidden ? 'fa-eye-slash' : 'fa-eye')} /></button>

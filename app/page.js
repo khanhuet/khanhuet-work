@@ -30,7 +30,7 @@ export default async function Home() {
     Promise.all(projects.map((p) => projectStatus(p.url))),
     githubCalendar(site.githubUser),
     latestVideo(),
-    safeQuery((db) => db`SELECT * FROM x_posts WHERE NOT COALESCE(hidden, false) ORDER BY sort DESC, id DESC LIMIT 4`),
+    safeQuery((db) => db`SELECT * FROM x_posts WHERE NOT COALESCE(hidden, false) ORDER BY COALESCE(pinned, false) DESC, sort DESC, id DESC LIMIT 4`),
     safeQuery((db) => db`SELECT id, address, message, created_at FROM gm ORDER BY id DESC LIMIT 30`),
     QRCode.toString(site.url, { type: 'svg', margin: 0, errorCorrectionLevel: 'H', color: { dark: '#0A0C0F', light: '#FFFFFF' } }),
     safeQuery((db) => db`SELECT url FROM hero_photos ORDER BY position, id LIMIT 5`),
