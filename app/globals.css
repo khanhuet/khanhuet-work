@@ -542,7 +542,7 @@ html.dr-open .tabbar,html.dr-open .ai-fab{opacity:0;pointer-events:none}
 .thp-btn:hover{border-color:color-mix(in srgb,var(--lime) 45%,var(--line));color:var(--ink)}
 .thp-menu{position:absolute;z-index:90;bottom:calc(100% + 8px);left:0;min-width:250px;padding:6px;border-radius:16px;border:1px solid color-mix(in srgb,#fff 8%,var(--line));background:color-mix(in srgb,var(--card) 96%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 24px 60px -12px rgba(0,0,0,.75);animation:pop .22s cubic-bezier(.22,1,.36,1)}
 .thp.icon .thp-menu{top:calc(100% + 8px);bottom:auto;right:0;left:auto}
-.thp.row .thp-menu{bottom:calc(100% + 8px);left:0;right:0;max-height:52vh;overflow:auto}
+.thp.throw .thp-menu{bottom:calc(100% + 8px);left:0;right:0;max-height:52vh;overflow:auto}
 .thp-menu button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 10px;border:0;border-radius:10px;background:none;color:var(--ink);font:500 14px Inter,sans-serif;text-align:left;cursor:pointer}
 .thp-menu button:hover{background:color-mix(in srgb,#fff 5%,transparent)}
 .thp-menu button.on{background:color-mix(in srgb,var(--lime) 12%,transparent)}
@@ -551,7 +551,7 @@ html.dr-open .tabbar,html.dr-open .ai-fab{opacity:0;pointer-events:none}
 .thp-menu button i{color:var(--lime);font-size:12px}
 .thp-cur{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}
 .thp-cur i{font-size:10px}
-.thp.row{width:100%}.thp.row .dr-row{width:100%}
+.thp.throw{width:100%}.thp.throw .dr-row{width:100%}
 @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
 @media(max-width:900px){.hthm{display:none}}
 
@@ -1025,3 +1025,49 @@ body:has(.ad) .glow{display:none}
 .jy-add{aspect-ratio:4/3;border:1.5px dashed var(--line);border-radius:12px;display:grid;place-content:center;justify-items:center;gap:6px;color:var(--dim);cursor:pointer;font-size:13px}
 .jy-add:hover{border-color:var(--lime);color:var(--lime)}.jy-add i{font-size:20px}
 @media(max-width:560px){.jy-list{grid-template-columns:1fr}}
+
+/* v1.11 phone polish (app view). Only screens up to 640px; desktop is untouched. */
+.cta-s{display:none}
+@media(max-width:640px){
+  .sec{padding-top:72px}
+  .sub{margin-bottom:22px}
+  /* hero: one row of buttons */
+  .cta{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 52px;gap:8px}
+  .cta .btn{justify-content:center;padding-inline:12px;white-space:nowrap}
+  .cta-l{display:none}.cta-s{display:inline}
+  .cta-ct{padding:0!important}.cta-ct span{display:none}
+  .meta{gap:8px 14px;font-size:12px}
+  /* cards inside cards: less padding, tidier inner parts */
+  .pc{padding:20px;border-radius:22px}
+  .pc .top{align-items:center}
+  .pc .top>div{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .pc .pst{margin-top:0}
+  .logo{width:52px;height:52px;border-radius:14px}
+  .pc h3{font-size:26px;margin:16px 0 6px}
+  .pc p{font-size:15px;margin-bottom:14px}
+  .pc .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}
+  .pc .chips::-webkit-scrollbar{display:none}
+  .pc .chip{flex:none;white-space:nowrap}
+  /* milestones: one per row, icon on the left */
+  #milestones .ach{grid-template-columns:1fr;gap:10px}
+  #milestones .ach .card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:14px;row-gap:2px;align-items:start;padding:16px 18px}
+  #milestones .ach .card .ic{grid-row:span 2;width:44px;height:44px}
+  #milestones .ach .card b{font-size:16px}
+  #milestones .ach .card>span:not(.ic){grid-column:2/4;font-size:14px}
+  #milestones .ach .card small{grid-column:3;grid-row:1;align-self:center}
+  /* now / work with me / gm / newsletter */
+  .two .card[style]{padding:22px!important}
+  .two h2[style]{font-size:30px!important}
+  .frm{padding:22px}
+  .frm .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.frm .seg span{width:100%;justify-content:center}
+  /* contact */
+  .ct{padding:22px;border-radius:22px}
+  .mail{display:grid;gap:8px;margin:20px 0 10px}
+  .mail code{font-size:15px;text-align:center}
+  .mail .btn,.ct-btns .btn{width:100%;justify-content:center}
+  .ct-btns{display:grid;gap:8px}
+  footer.ft{margin-top:72px}
+  .nlf{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px}.nlf input{min-width:0;width:100%}
+  .frm>button.btn,.frm .btn.pri{width:100%;justify-content:center}
+}
+.ct-btns{display:flex;gap:10px;flex-wrap:wrap}

@@ -49,8 +49,8 @@ export default async function Home() {
           <Typing />
           <div className="cta">
             <a className="btn pri" href="https://x.com/0xKevin42069" target="_blank" rel="noopener"><i className="fa-brands fa-x-twitter" /> Follow on X</a>
-            <a className="btn" href="#projects">See my projects</a>
-            <a className="btn" href="#contact"><i className="fa-regular fa-envelope" /> Contact</a>
+            <a className="btn cta-pj" href="#projects"><span className="cta-l">See my projects</span><span className="cta-s">Projects</span></a>
+            <a className="btn cta-ct" href="#contact" aria-label="Contact"><i className="fa-regular fa-envelope" /><span> Contact</span></a>
           </div>
           <div className="meta">
             <span><i className="fa-solid fa-location-dot" /> {site.location}</span>
@@ -262,7 +262,7 @@ export default async function Home() {
           <div>
             <h2>Let&apos;s build<br />something real.</h2>
             <div className="mail"><code>{site.email}</code><CopyButton text={site.email} label="Copy email" done="Email copied!" /></div>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <div className="ct-btns">
               <a className="btn" href="https://t.me/khanhuet" target="_blank" rel="noopener"><i className="fa-brands fa-telegram" /> Message on Telegram</a>
               <a className="btn" href={`mailto:${site.email}`}><i className="fa-regular fa-paper-plane" /> Open mail app</a>
             </div>

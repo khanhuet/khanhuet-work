@@ -21,7 +21,7 @@ export default function ThemePicker({ variant = 'button' }) {
   const opts = [['auto', '✨', 'Auto (holidays)'], ['none', '◼︎', 'Default'], ...Object.entries(THEMES).map(([k, t]) => [k, t.emoji, t.name])]
 
   return (
-    <div className={'thp ' + variant} ref={box}>
+    <div className={'thp ' + (variant === 'row' ? 'throw' : variant)} ref={box}>
       <button type="button" className={variant === 'icon' ? 'hbtn' : variant === 'row' ? 'dr-row' : 'thp-btn'} onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Theme">
         {variant === 'icon' ? <i className="fa-solid fa-palette" />
           : variant === 'row' ? <><span><i className="fa-solid fa-palette" /> Theme</span><span className="thp-cur">{label} <i className="fa-solid fa-chevron-down" /></span></>
