@@ -129,7 +129,7 @@ export const projects = [
     screenshots: [], contracts: [],
   },
   {
-    slug: 'dogstarter', name: 'DogStarter', color: '#E39B3B', logo: 'dogstarter', status: 'test', statusLabel: 'Testnet', chain: 'DogeOS',
+    slug: 'dogstarter', name: 'DogStarter', color: '#E39B3B', logo: 'dogstarter', logoImg: '/brand/dogstarter-icon.png', status: 'test', statusLabel: 'Testnet', chain: 'DogeOS',
     bot: 'DogstarterBot', url: 'https://dogstarter.dog',
     tagline: 'Launch and trade memecoins on DogeOS.',
     desc: 'A fair-launch memecoin launchpad on DogeOS with a bonding curve, auto-graduation to DogSwap and locked LP.',
