@@ -278,7 +278,7 @@ export default async function Home() {
           <div className="qr2">
             <div className="qr2-card">
               <div className="qr2-hd"><span className="qr2-dot" />Scan me</div>
-              <div className="qr2-code"><i className="c tl" /><i className="c tr" /><i className="c bl" /><i className="c br" /><div className="qrbox" dangerouslySetInnerHTML={{ __html: qr }} /><span className="qr2-k">K</span></div>
+              <div className="qr2-code"><i className="qc qc-tl" /><i className="qc qc-tr" /><i className="qc qc-bl" /><i className="qc qc-br" /><div className="qrbox" dangerouslySetInnerHTML={{ __html: qr }} /><span className="qr2-k">K</span></div>
               <div className="qr2-url">khanhuet.work</div>
             </div>
             <div className="qr2-act"><SaveContact /><ShareSite /></div>
